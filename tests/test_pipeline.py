@@ -5,9 +5,11 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "generator"))
 sys.path.insert(0, os.path.join(ROOT, "apps", "sanitize"))
+sys.path.insert(0, os.path.join(ROOT, "apps", "detect"))
 
 from fleet import Fleet  # noqa: E402
 from sanitizer import Sanitizer, validate  # noqa: E402
+from detector import Detector  # noqa: E402
 
 
 def base(**kw):
@@ -85,6 +87,32 @@ def test_seed_reproducible():
         pa, _ = a.step()
         pb, _ = b.step()
         assert pa == pb
+
+
+def test_detect_beats_static_on_hard_negatives():
+    f, s, d = Fleet(seed=3), Sanitizer("c", "d"), Detector("e")
+    truths, dets = [], []
+    for _ in range(4 * 3600):
+        packets, tr = f.step()
+        truths += tr
+        for _, p in packets:
+            for t, _, v in s.process(p):
+                if t == "c":
+                    dets += [x[2] for x in d.process(v)]
+    real = [t for t in truths if not t["is_hard_negative"] and t["type"] in
+            {"HARSH_BRAKE", "OVERSPEED_ZONE", "LONG_IDLE", "CRASH", "PANIC", "GEOFENCE_EXIT"}]
+
+    def score(kind):
+        ds = [x for x in dets if x["detector"] == kind]
+        hit = [x for x in ds if any(t["vehicle_id"] == x["vehicle_id"] and t["type"] == x["type"]
+                                    and t["start_ts"] <= x["ts"] <= t["end_ts"] + 60_000 for t in real)]
+        return len(ds), len(hit) / max(1, len(ds))
+
+    n_static, p_static = score("STATIC")
+    n_adapt, p_adapt = score("ADAPTIVE")
+    assert n_adapt < n_static / 3, (n_adapt, n_static)
+    assert p_adapt > 0.85 and p_adapt > p_static + 0.4, (p_adapt, p_static)
+    assert any(x["type"] == "PANIC" for x in dets) and any(x["type"] == "CRASH" for x in dets)
 
 
 if __name__ == "__main__":

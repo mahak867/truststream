@@ -175,9 +175,9 @@ class Fleet:
         # ---- start new episodes by persona
         if v.episode is None:
             r = rng.random()
-            if v.persona == "aggressive" and r < 1 / 600:
+            if v.persona == "aggressive" and r < 1 / 1500:
                 v.episode = ("harsh_brake", 2, None)
-            elif v.persona == "firm_bus" and r < 1 / 120:
+            elif v.persona == "firm_bus" and r < 1 / 300:
                 v.episode = ("firm_brake", 2, None)  # hard negative
             elif v.persona == "normal" and r < 1 / 5400:
                 v.episode = ("harsh_brake", 2, None)  # rare genuine event for anyone
@@ -208,11 +208,12 @@ class Fleet:
         elif kind == "firm_brake":
             v.speed = max(0.0, v.speed - rng.uniform(12.5, 14))  # ≈ -0.36..-0.40 g
         elif kind in ("long_idle", "park_yard"):
-            v.speed = 0.0
+            v.speed = max(0.0, v.speed - 7)  # pull over gently (≈ -0.2 g), then stand still
         elif kind == "crash":
             v.speed = max(0.0, v.speed - 40) if v.episode[1] > 29 else 0.0
         else:
-            v.speed += (target - v.speed) * 0.08 + rng.gauss(0, 0.8)
+            rate = 0.2 if zone_limit and v.persona != "aggressive" else 0.08  # careful drivers slow promptly in towns
+            v.speed += (target - v.speed) * rate + rng.gauss(0, 0.8)
             v.speed = max(0.0, min(v.speed, 110))
         if kind == "panic":
             panic = True
@@ -243,7 +244,7 @@ class Fleet:
         sats, fix = rng.randint(9, 14), True
         if kind == "park_yard":
             lat, lon = JITTER_YARD
-            if rng.random() < 0.3:
+            if rng.random() < 0.15:
                 ang = rng.uniform(0, 2 * math.pi)
                 jump = rng.uniform(100, 300) / 111_000
                 lat, lon = lat + jump * math.cos(ang), lon + jump * math.sin(ang)
