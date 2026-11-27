@@ -55,7 +55,9 @@ class Producer:
     def __init__(self, service: str):
         self.service = service
         self.dry = env("DRY_RUN") == "1"
-        self.count = 0
+        self.count = 0      # handed to the client
+        self.delivered = 0  # acknowledged by Kafka
+        self.failed = 0
         if not self.dry:
             from confluent_kafka import Producer as _P
             self._p = _P({**_base_config(), "linger.ms": 50, "acks": "all",
@@ -76,12 +78,21 @@ class Producer:
         self._p.poll(0)
 
     def _report(self, err, msg):
-        if err is not None:
-            log(self.service, "DELIVERY FAILED", topic=msg.topic(), error=err)
+        if err is None:
+            self.delivered += 1
+            return
+        self.failed += 1
+        if self.failed <= 5 or self.failed % 1000 == 0:
+            log(self.service, "DELIVERY FAILED", topic=msg.topic(), error=err, failed_total=self.failed)
 
     def flush(self):
-        if not self.dry:
-            self._p.flush(10)
+        """Waits for outstanding messages; returns how many were never delivered."""
+        if self.dry:
+            return 0
+        left = self._p.flush(15)
+        if left:
+            log(self.service, "UNDELIVERED after flush", pending=left, delivered=self.delivered, failed=self.failed)
+        return left
 
 
 class Consumer:
