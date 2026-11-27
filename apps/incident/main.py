@@ -14,7 +14,7 @@ SERVICE = "incident"
 
 def main():
     det_t = topic(env("TOPIC_DETECTED", "truststream_events_detected"))
-    disp_t = topic(env("TOPIC_DISPUTES", "truststream_disputes"))
+    disp_t = topic(env("TOPIC_DISPUTES", "truststream_control"))
     out_t = topic(env("TOPIC_INCIDENTS", "truststream_incidents_ranked"))
     inc = Incidents(out_t)
     prod = Producer(SERVICE)

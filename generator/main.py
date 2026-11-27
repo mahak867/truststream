@@ -40,7 +40,7 @@ def control_listener(fleet: Fleet, control_topic: str):
 def main():
     raw_t = topic(env("TOPIC_RAW", "truststream_raw_telemetry"))
     truth_t = topic(env("TOPIC_TRUTH", "truststream_truth_events"))
-    control_t = env("TOPIC_CONTROL", "truststream_generator_control")
+    control_t = env("TOPIC_CONTROL", "truststream_control")
     seed = int(env("SEED", "6"))
     scale = float(env("TIME_SCALE", "1"))
     max_sim_s = int(env("MAX_SIM_SECONDS", "0"))  # 0 = run forever

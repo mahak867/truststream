@@ -1,6 +1,6 @@
 # Incident (Condense custom application)
 
-Reads `truststream_events_detected` (ADAPTIVE detections only) and `truststream_disputes` (manager decisions). Writes `truststream_incidents_ranked`, keyed by `incident_id`, re-emitted on every update so the MongoDB output can upsert.
+Reads `truststream_events_detected` (ADAPTIVE detections only) and `truststream_control` (manager decisions; demo commands on the same topic are ignored). Writes `truststream_incidents_ranked`, keyed by `incident_id`, re-emitted on every update so the MongoDB output can upsert.
 
 - **Grouping:** detections of one type per vehicle within 5 minutes become one incident.
 - **Severity:** `min(100, base + 10×(events−1) + 15×excess) × dispute_weight`, with base values CRASH/PANIC 100, HARSH_BRAKE 40, OVERSPEED 35, GEOFENCE 30, IDLE 15.
