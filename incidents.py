@@ -40,6 +40,8 @@ class Incidents:
 
     def on_decision(self, msg: dict):
         """Manager decision: {"incident_id", "vehicle_id", "type", "decision": CONFIRMED|DISMISSED}."""
+        if "decision" not in msg:
+            return []  # other control messages (e.g. demo commands for the generator)
         if msg.get("decision") == "DISMISSED" and msg.get("type") not in LOCKED:
             key = f"{msg['vehicle_id']}|{msg['type']}"
             self.weights[key] = max(0.5, round(self.weights.get(key, 1.0) - 0.15, 2))
