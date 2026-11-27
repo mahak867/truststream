@@ -46,8 +46,8 @@ export const ZONES: Zone[] = [
   { id: "Z-DEPOT-MAA", name: "Chennai depot", kind: "DEPOT", polygon: box(13.078, 80.262, 0.012, 0.014) },
   { id: "Z-SPEED-HSR", name: "Hosur town (40 km/h)", kind: "SPEED_ZONE", polygon: box(12.7409, 77.8253, 0.03, 0.04), speed_limit_kph: 40 },
   { id: "Z-SPEED-VLR", name: "Vellore town (40 km/h)", kind: "SPEED_ZONE", polygon: box(12.9165, 79.1325, 0.03, 0.04), speed_limit_kph: 40 },
-  { id: "Z-DEAD-KGI", name: "No-network stretch (Krishnagiri ghat)", kind: "DEAD_ZONE", polygon: box(12.55, 78.4, 0.06, 0.16) },
-  { id: "Z-DEAD-AMB", name: "No-network stretch (Ambur)", kind: "DEAD_ZONE", polygon: box(12.63, 78.72, 0.06, 0.12) },
+  { id: "Z-DEAD-KGI", name: "No-network stretch (Krishnagiri ghat)", kind: "DEAD_ZONE", polygon: box(12.535, 78.4, 0.06, 0.04) },
+  { id: "Z-DEAD-AMB", name: "No-network stretch (Ambur)", kind: "DEAD_ZONE", polygon: box(12.63, 78.72, 0.06, 0.03) },
   { id: "Z-JITTER-YD", name: "Parking yard under flyover (GPS jitter)", kind: "JITTER_YARD", polygon: box(12.9180, 77.6730, 0.008, 0.01) },
 ];
 

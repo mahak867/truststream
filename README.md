@@ -10,8 +10,9 @@ Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
 | Folder | What it is |
 |---|---|
 | `dashboard/` | Fleet-manager and driver web app (React + Vite). **Prepared before the build window with mock data and disclosed as such**; see `dashboard/README.md` |
-| `generator/` | *(build window)* Synthetic fleet generator, a Condense custom input connector |
-| `apps/` | *(build window)* Condense custom applications: Sanitize, Detect, Incident |
+| `generator/` | Synthetic fleet generator, a Condense custom input connector (Python) |
+| `apps/` | Condense custom applications: `sanitize/` (done), Detect and Incident (in progress) |
+| `tests/` | Offline tests: `python3 tests/test_pipeline.py` |
 | `api/` | *(build window)* Read API serving the dashboard from MongoDB |
 
 ![Architecture](dashboard/docs/architecture.png)
