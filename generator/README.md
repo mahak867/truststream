@@ -18,7 +18,7 @@ Every injected event and hard negative is written to the truth topic, which only
 | `KAFKA_SASL_MECHANISM` | `SCRAM-SHA-512` | |
 | `TOPIC_RAW` | `truststream_raw_telemetry` | Device packets |
 | `TOPIC_TRUTH` | `truststream_truth_events` | Ground truth (scorer only) |
-| `TOPIC_CONTROL` | `truststream_control` | Shared control topic. The generator acts on demo commands `{"action":"dead_zone|panic|crash","vehicle_id":"…"}` and ignores manager decisions |
+| `TOPIC_CONTROL` | `truststream_generator_control` | Shared control topic. The generator acts on demo commands `{"action":"dead_zone|panic|crash","vehicle_id":"…"}` and ignores manager decisions |
 | `SEED` | `6` | Same seed, same day |
 | `TIME_SCALE` | `1` | Simulated seconds per real second (`10` = a day in 2.4 h) |
 | `CHAOS` | `1` | `0` turns off retransmits, malformed packets and ignition flicker |
