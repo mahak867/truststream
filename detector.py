@@ -93,6 +93,7 @@ class VState:
         self.crash_fired_ts = 0
         # static alarms are edge-triggered: one alert per crossing, like a real device
         self.static_on: dict[str, bool] = {}
+        self.hist: deque[tuple[int, float, float]] = deque(maxlen=60)  # (ts, g, speed) for evidence
 
 
 class Detector:
@@ -108,6 +109,8 @@ class Detector:
                 return None
             st.last_fire[typ] = rec["ts"]
         self.counts[detector] += 1
+        signal = "accel" if typ == "HARSH_BRAKE" else "speed"
+        timeline = [{"ts": t, "value": round(gg if signal == "accel" else sp, 3)} for t, gg, sp in st.hist] if detector == "ADAPTIVE" else []
         det = {
             "det_id": f"{rec['msg_id']}:{detector[0]}:{typ}",
             "vehicle_id": rec["vehicle_id"], "vehicle_type": rec.get("vehicle_type"),
@@ -117,6 +120,7 @@ class Detector:
             "uncalibrated": uncalibrated, "late": bool(rec.get("late")),
             "why": why, "lat": rec.get("lat"), "lon": rec.get("lon"),
             "src_raw": rec.get("_src"), "src_clean": rec.get("_clean_src"),
+            "signal": signal, "timeline": timeline,
         }
         return (self.out_topic, rec["vehicle_id"], det)
 
@@ -132,6 +136,7 @@ class Detector:
             return []  # markers (e.g. DEAD_ZONE_RECOVERED) are not detections
         rec = {**rec, "_clean_src": clean_src}
         st = self.state.setdefault(rec["vehicle_id"], VState())
+        st.hist.append((rec["ts"], rec["accel_long_g"], rec["speed_kph"]))
         out = []
         add = lambda x: x and out.append(x)  # noqa: E731
         g, speed, ts = rec["accel_long_g"], rec["speed_kph"], rec["ts"]
