@@ -6,10 +6,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "generator"))
 sys.path.insert(0, os.path.join(ROOT, "apps", "sanitize"))
 sys.path.insert(0, os.path.join(ROOT, "apps", "detect"))
+sys.path.insert(0, os.path.join(ROOT, "apps", "incident"))
 
 from fleet import Fleet  # noqa: E402
 from sanitizer import Sanitizer, validate  # noqa: E402
 from detector import Detector  # noqa: E402
+from incidents import Incidents  # noqa: E402
 
 
 def base(**kw):
@@ -113,6 +115,30 @@ def test_detect_beats_static_on_hard_negatives():
     assert n_adapt < n_static / 3, (n_adapt, n_static)
     assert p_adapt > 0.85 and p_adapt > p_static + 0.4, (p_adapt, p_static)
     assert any(x["type"] == "PANIC" for x in dets) and any(x["type"] == "CRASH" for x in dets)
+
+
+def _det(ts, typ="HARSH_BRAKE", value=-0.55, vid="V1"):
+    return {"detector": "ADAPTIVE", "vehicle_id": vid, "type": typ, "ts": ts, "value": value,
+            "threshold": -0.45, "baseline_mean": None, "baseline_std": None, "why": "x", "signal": "accel"}
+
+
+def test_incident_grouping_and_disputes():
+    inc = Incidents("i")
+    a = inc.on_detection(_det(0))[0][2]
+    b = inc.on_detection(_det(120_000))[0][2]
+    assert a["incident_id"] == b["incident_id"] and b["n_events"] == 2  # grouped within 5 min
+    c = inc.on_detection(_det(120_000 + 6 * 60_000))[0][2]
+    assert c["incident_id"] != a["incident_id"]
+    before = c["severity_score"]
+    inc.on_decision({"vehicle_id": "V1", "type": "HARSH_BRAKE", "decision": "DISMISSED"})
+    d = inc.on_detection(_det(10**9))[0][2]
+    assert d["severity_score"] < before or before == 0
+    for _ in range(10):
+        inc.on_decision({"vehicle_id": "V1", "type": "HARSH_BRAKE", "decision": "DISMISSED"})
+    assert inc.weight("V1", "HARSH_BRAKE") == 0.5  # floor
+    inc.on_decision({"vehicle_id": "V1", "type": "PANIC", "decision": "DISMISSED"})
+    p = inc.on_detection(_det(10**9 + 1, typ="PANIC", value=1))[0][2]
+    assert p["notified"] and p["severity_score"] == 100  # safety alerts never down-weighted
 
 
 if __name__ == "__main__":
