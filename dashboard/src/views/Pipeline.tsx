@@ -1,0 +1,123 @@
+import { Fragment, useState } from "react";
+import { useSnapshot, useSource } from "../data";
+import { BurstChart, Sparkline } from "../components/charts";
+import { Card, Icon, StatTile } from "../components/ui";
+import { clock, compact, num } from "../lib/format";
+
+const STAGES = [
+  { kind: "Input connector", name: "Fleet generator", topic: "truststream.raw-telemetry", custom: true },
+  { kind: "Custom app", name: "Sanitize", topic: "truststream.clean-telemetry · dead-letter", custom: true },
+  { kind: "Custom app", name: "Detect (incl. geofence)", topic: "truststream.events-detected", custom: true },
+  { kind: "Custom app", name: "Incident", topic: "truststream.incidents-ranked", custom: true },
+  { kind: "Output connector", name: "MongoDB", topic: "incidents · counters", custom: false },
+];
+
+const REASON_LABEL: Record<string, string> = {
+  schema_missing_field: "Missing field",
+  out_of_range: "Out of range",
+  too_late: "Too late",
+  bad_type: "Wrong type",
+};
+
+export function Pipeline() {
+  const snap = useSnapshot();
+  const src = useSource();
+  const c = snap.counters;
+  const [vehicleId, setVehicleId] = useState("KA01-T004");
+  const [last, setLast] = useState<string | null>(null);
+  const rate = snap.throughput[snap.throughput.length - 1] ?? 0;
+
+  async function act(label: string, fn: () => Promise<void>) {
+    await fn();
+    setLast(`${label} sent for ${vehicleId} at ${clock(Date.now())}`);
+  }
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Pipeline & data quality</h1>
+          <p className="muted">What happens to messy device data before anything reaches a manager.</p>
+        </div>
+      </div>
+
+      <Card title="Condense pipeline" sub="Every topic is keyed by vehicle_id, so the pipeline scales by adding partitions.">
+        <div className="flow" role="list">
+          {STAGES.map((s, i) => (
+            <Fragment key={s.name}>
+              {i > 0 && <div className="flow-arrow" aria-hidden><Icon name="arrow" /></div>}
+              <div className={`flow-node${s.custom ? " custom" : ""}`} role="listitem">
+                <div className="kind">{s.kind}</div>
+                <div className="name">{s.name}</div>
+                <div className="topic mono">{s.topic}</div>
+              </div>
+            </Fragment>
+          ))}
+        </div>
+      </Card>
+
+      <div className="grid grid-4">
+        <StatTile icon="pipeline" label="Packets in" value={compact(c.packets_in)} foot={`${num(rate)} / min now`} />
+        <StatTile icon="x" label="Duplicates dropped" value={compact(c.dupes_dropped)} foot="Retransmits deduped by msg_id" />
+        <StatTile icon="signal-off" label="Buffered packets accepted" value={compact(c.history_accepted)} foot={`${num(c.dead_zones)} dead zones · up to 30 min late`} />
+        <StatTile icon="map" label="GPS jumps suppressed" value={compact(c.jitter_suppressed)} foot="Parked jitter & impossible speed" />
+      </div>
+
+      <div className="grid grid-2">
+        <Card title="Throughput" sub="Packets per minute, last 30 minutes">
+          <Sparkline values={snap.throughput} label={`Throughput, latest ${rate} packets per minute`} />
+          <div className="grid grid-2" style={{ marginTop: 14 }}>
+            <div><div className="tiny muted">Quarantined (dead letter)</div><div className="stat-value" style={{ fontSize: 20 }}>{num(c.dead_letter)}</div></div>
+            <div><div className="tiny muted">Truth events missed</div><div className="stat-value" style={{ fontSize: 20 }}>{num(c.truth_missed)}</div></div>
+          </div>
+        </Card>
+
+        <Card title="Demo controls" sub="Trigger real-world situations on one vehicle. In live mode these go to the generator.">
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <label className="filters tiny muted">
+              Vehicle
+              <select className="select" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
+                {snap.vehicles.map((v) => <option key={v.vehicle_id} value={v.vehicle_id}>{v.vehicle_id} · {v.driver_name}</option>)}
+              </select>
+            </label>
+            <div className="actions">
+              <button className="btn" onClick={() => act("Network dead zone", () => src.triggerDeadZone(vehicleId))}><Icon name="signal-off" /> Network dead zone</button>
+              <button className="btn" onClick={() => act("Panic button", () => src.triggerPanic(vehicleId))}><Icon name="bolt" /> Panic button</button>
+              <button className="btn btn-danger" onClick={() => act("Crash", () => src.triggerCrash(vehicleId))}><Icon name="alert" /> Crash</button>
+            </div>
+            <p className="note" aria-live="polite">{last ?? "The dead zone silences the vehicle for 12 s, then its buffered packets arrive as a burst."}</p>
+          </div>
+        </Card>
+      </div>
+
+      <section id="burst">
+        <Card
+          title="Late data, handled"
+          sub={snap.last_burst
+            ? `${snap.last_burst.vehicle_id} lost network for ${snap.last_burst.gap_s} s. Its buffered packets arrived in one burst and were all accepted, tagged late.`
+            : "Trigger a network dead zone above to see how buffered packets arrive."}
+        >
+          {snap.last_burst ? <BurstChart trace={snap.last_burst} /> : <p className="empty">No dead-zone recovery yet in this session.</p>}
+        </Card>
+      </section>
+
+      <Card title="Dead-letter queue" sub="Rejected records and why. Nothing is dropped silently." pad={false}>
+        <div style={{ overflow: "auto", maxHeight: 340 }}>
+          <table className="data">
+            <thead><tr><th>Time</th><th>Vehicle</th><th>Reason</th><th>Detail</th></tr></thead>
+            <tbody>
+              {snap.deadLetters.map((d, i) => (
+                <tr key={`${d.ts}-${i}`}>
+                  <td className="tabular">{clock(d.ts)}</td>
+                  <td>{d.vehicle_id}</td>
+                  <td>{REASON_LABEL[d.reason]}</td>
+                  <td className="mono">{d.detail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </>
+  );
+}

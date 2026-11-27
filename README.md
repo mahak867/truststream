@@ -1,0 +1,25 @@
+# TrustStream
+
+**Fewer telematics alerts, each one proven.** A real-time pipeline on [Condense](https://www.condense.io) that turns raw vehicle telemetry into a few ranked, evidence-backed incidents for Indian commercial fleets, and measures its own accuracy.
+
+Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
+
+> Work in progress. The pipeline is built during the 48-hour window (28–29 Nov 2026). This README is completed at submission.
+
+## Repository layout
+| Folder | What it is |
+|---|---|
+| `dashboard/` | Fleet-manager and driver web app (React + Vite). **Prepared before the build window with mock data and disclosed as such**; see `dashboard/README.md` |
+| `generator/` | *(build window)* Synthetic fleet generator, a Condense custom input connector |
+| `apps/` | *(build window)* Condense custom applications: Sanitize, Detect, Incident |
+| `api/` | *(build window)* Read API serving the dashboard from MongoDB |
+
+![Architecture](dashboard/docs/architecture.png)
+
+## Disclosures
+- The dashboard frontend was prepared before the build window (allowed by the rules when disclosed).
+- AI tools used: Claude (planning, code and writing help) and Condense's Vapr assistant. The team reviewed and tested everything submitted.
+- All data is synthetic.
+
+## License
+MIT. See `LICENSE`.
