@@ -12,7 +12,7 @@
   <!-- Condense boundary -->
   <rect x="10" y="100" width="1240" height="222" rx="12" fill="none" stroke="#1f2328" stroke-dasharray="6 5" opacity="0.55"/>
   <text x="26" y="124" font-size="12.5" font-weight="600" fill="#1f2328">Runs on Condense</text>
-  <text x="150" y="124" font-size="12" fill="#1f2328" opacity="0.7">shared Kafka · every topic keyed by vehicle_id · prefix truststream.</text>
+  <text x="150" y="124" font-size="12" fill="#1f2328" opacity="0.7">shared Kafka · every topic keyed by vehicle_id · prefix truststream_</text>
 
   
   <rect x="20" y="140" width="150" height="70" rx="8" fill="none" stroke="#257de0" stroke-width="2"/>
@@ -37,19 +37,19 @@
 
   <!-- main flow: each arrow is a topic -->
   <line x1="170" y1="175" x2="286" y2="175" stroke="#1f2328" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
-  <text x="230" y="166" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328" opacity="0.85">raw-telemetry</text>
+  <text x="230" y="166" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328" opacity="0.85">raw_telemetry</text>
   <line x1="440" y1="175" x2="556" y2="175" stroke="#1f2328" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
-  <text x="500" y="166" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328" opacity="0.85">clean-telemetry</text>
+  <text x="500" y="166" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328" opacity="0.85">clean_telemetry</text>
   <line x1="710" y1="175" x2="826" y2="175" stroke="#1f2328" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
-  <text x="770" y="166" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328" opacity="0.85">events-detected</text>
+  <text x="770" y="166" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328" opacity="0.85">events_detected</text>
   <line x1="980" y1="175" x2="1096" y2="175" stroke="#1f2328" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
-  <text x="1040" y="166" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328" opacity="0.85">incidents-ranked</text>
+  <text x="1040" y="166" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328" opacity="0.85">incidents_ranked</text>
 
   <!-- dead letter -->
   <line x1="365" y1="210" x2="365" y2="254" stroke="#1f2328" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
   <text x="373" y="237" text-anchor="start" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328" opacity="0.85">rejects + reason</text>
   <rect x="305" y="258" width="120" height="32" rx="16" fill="none" stroke="#1f2328"/>
-  <text x="365" y="278" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328">dead-letter</text>
+  <text x="365" y="278" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328">dead_letter</text>
 
   <!-- outside Condense -->
   
@@ -79,7 +79,7 @@
 
   <!-- truth path: never read by detectors -->
   <polyline points="95,210 95,412 556,412" fill="none" stroke="#1f2328" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ts-arrow)"/>
-  <text x="105" y="403" text-anchor="start" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328" opacity="0.85">truth-events (scorer only, never read by detectors)</text>
+  <text x="105" y="403" text-anchor="start" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1f2328" opacity="0.85">truth_events (scorer only, never read by detectors)</text>
 
   <!-- title -->
   <text x="630" y="40" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">Raw → Clean → Curated, all inside Condense</text>

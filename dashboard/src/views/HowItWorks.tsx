@@ -8,7 +8,7 @@ const STAGES = [
       "Drops retransmitted packets by msg_id (30-minute window).",
       "Live packets may be 30 s late; buffered (H) packets from dead zones up to 30 min.",
       "Freezes position while parked and rejects impossible GPS jumps (> 150 km/h implied).",
-      "Sends malformed or out-of-range packets to dead-letter with a reason.",
+      "Sends malformed or out-of-range packets to dead_letter with a reason.",
     ],
   },
   {
@@ -41,7 +41,7 @@ export function HowItWorks() {
         </div>
       </div>
 
-      <Card title="Architecture" sub="Each arrow is a Kafka topic (prefix truststream.) or a call, labelled with what flows.">
+      <Card title="Architecture" sub="Each arrow is a Kafka topic (prefix truststream_) or a call, labelled with what flows.">
         <figure className="diagram">
           <div className="diagram-svg" dangerouslySetInnerHTML={{ __html: ARCHITECTURE_SVG }} />
           <figcaption className="note">

@@ -27,7 +27,7 @@ export const ARCHITECTURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox
   <!-- Condense boundary -->
   <rect x="10" y="100" width="1240" height="222" rx="12" fill="none" stroke="currentColor" stroke-dasharray="6 5" opacity="0.55"/>
   <text x="26" y="124" font-size="12.5" font-weight="600" fill="currentColor">Runs on Condense</text>
-  <text x="150" y="124" font-size="12" fill="currentColor" opacity="0.7">shared Kafka · every topic keyed by vehicle_id · prefix truststream.</text>
+  <text x="150" y="124" font-size="12" fill="currentColor" opacity="0.7">shared Kafka · every topic keyed by vehicle_id · prefix truststream_</text>
 
   ${box(20, 140, 150, 70, "Fleet generator", "custom input connector", true)}
   ${box(290, 140, 150, 70, "Sanitize", "dedupe · lateness · jitter", true)}
@@ -37,19 +37,19 @@ export const ARCHITECTURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox
 
   <!-- main flow: each arrow is a topic -->
   <line x1="170" y1="175" x2="286" y2="175" stroke="currentColor" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
-  ${label(230, 166, "raw-telemetry")}
+  ${label(230, 166, "raw_telemetry")}
   <line x1="440" y1="175" x2="556" y2="175" stroke="currentColor" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
-  ${label(500, 166, "clean-telemetry")}
+  ${label(500, 166, "clean_telemetry")}
   <line x1="710" y1="175" x2="826" y2="175" stroke="currentColor" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
-  ${label(770, 166, "events-detected")}
+  ${label(770, 166, "events_detected")}
   <line x1="980" y1="175" x2="1096" y2="175" stroke="currentColor" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
-  ${label(1040, 166, "incidents-ranked")}
+  ${label(1040, 166, "incidents_ranked")}
 
   <!-- dead letter -->
   <line x1="365" y1="210" x2="365" y2="254" stroke="currentColor" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
   ${label(373, 237, "rejects + reason", "start")}
   <rect x="305" y="258" width="120" height="32" rx="16" fill="none" stroke="currentColor"/>
-  <text x="365" y="278" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="currentColor">dead-letter</text>
+  <text x="365" y="278" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="currentColor">dead_letter</text>
 
   <!-- outside Condense -->
   ${box(1100, 365, 150, 60, "Read API", "snapshot · disputes", true)}
@@ -70,7 +70,7 @@ export const ARCHITECTURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox
 
   <!-- truth path: never read by detectors -->
   <polyline points="95,210 95,412 556,412" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ts-arrow)"/>
-  ${label(105, 403, "truth-events (scorer only, never read by detectors)", "start")}
+  ${label(105, 403, "truth_events (scorer only, never read by detectors)", "start")}
 
   <!-- title -->
   <text x="630" y="40" text-anchor="middle" font-size="15" font-weight="600" fill="currentColor">Raw → Clean → Curated, all inside Condense</text>

@@ -296,13 +296,13 @@ export class MockSource implements DataSource {
     const o = this.offsets;
     o.raw += raw + 400; o.clean += raw - dupes + 380; o.detected += n + 11; o.incident += 1;
     return [
-      { stage: "raw", app: "Fleet generator", topic: "truststream.raw-telemetry", partition, offset: o.raw - raw, records: raw, ts: ts - 46_000,
+      { stage: "raw", app: "Fleet generator", topic: "truststream_raw_telemetry", partition, offset: o.raw - raw, records: raw, ts: ts - 46_000,
         note: late ? `Buffered (H) packets, arrived in a burst after the dead zone` : "Live (L) device packets" },
-      { stage: "clean", app: "Sanitize", topic: "truststream.clean-telemetry", partition, offset: o.clean - (raw - dupes), records: raw - dupes, ts: ts - 45_200,
+      { stage: "clean", app: "Sanitize", topic: "truststream_clean_telemetry", partition, offset: o.clean - (raw - dupes), records: raw - dupes, ts: ts - 45_200,
         note: `${dupes} duplicate${dupes === 1 ? "" : "s"} dropped, ordered by event time${type === "OVERSPEED_ZONE" || type === "GEOFENCE_EXIT" ? ", GPS de-jittered" : ""}` },
-      { stage: "detected", app: "Detect", topic: "truststream.events-detected", partition, offset: o.detected - n, records: n,
+      { stage: "detected", app: "Detect", topic: "truststream_events_detected", partition, offset: o.detected - n, records: n,
         ts: ts - 300, note: `${n} ADAPTIVE detection${n > 1 ? "s" : ""} (${TYPE_KEY[type]})` },
-      { stage: "incident", app: "Incident", topic: "truststream.incidents-ranked", partition, offset: o.incident - 1, records: 1, ts,
+      { stage: "incident", app: "Incident", topic: "truststream_incidents_ranked", partition, offset: o.incident - 1, records: 1, ts,
         note: "Grouped, scored and sent to the MongoDB output connector" },
     ];
   }

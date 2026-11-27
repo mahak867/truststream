@@ -13,7 +13,7 @@ The fleet-manager and driver web app for TrustStream (Configure 2026). It reads 
 | `#/driver` | Driver | The same evidence for one vehicle, plus a dispute form. Crash and panic alerts can't be disputed |
 | Guided demo (top-right button, or `?present`) | Presenter | A 9-step walkthrough with on-screen narration that matches `03_PITCH.md`. It moves between screens and triggers the dead zone and panic itself. Arrow keys move between steps, Esc exits. Use it to record the demo video |
 | `#/how` How it works | Judges | Architecture diagram (also exported to `docs/architecture.svg` and `.png` for the submission form), what each Condense app does, how the numbers are measured, stated limitations and disclosures |
-| `#/pipeline` | Judges / ops | The Condense pipeline stages and topics. Data-quality counters (duplicates dropped, buffered packets accepted, GPS jumps suppressed, dead letters), throughput, the dead-letter queue and demo controls (network dead zone, panic, crash) |
+| `#/pipeline` | Judges / ops | The Condense pipeline stages and topics. Data-quality counters (duplicates dropped, buffered packets accepted, GPS jumps suppressed, dead letters), throughput, the dead_letter queue and demo controls (network dead zone, panic, crash) |
 
 ## Features that win the room
 - **Same stream, two systems:** a live feed with static alarms (each labelled *false alarm* or *real*, scored against the generator's truth topic) next to TrustStream's few incidents.

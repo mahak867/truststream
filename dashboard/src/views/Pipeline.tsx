@@ -5,10 +5,10 @@ import { Card, Icon, StatTile } from "../components/ui";
 import { clock, compact, num } from "../lib/format";
 
 const STAGES = [
-  { kind: "Input connector", name: "Fleet generator", topic: "truststream.raw-telemetry", custom: true },
-  { kind: "Custom app", name: "Sanitize", topic: "truststream.clean-telemetry · dead-letter", custom: true },
-  { kind: "Custom app", name: "Detect (incl. geofence)", topic: "truststream.events-detected", custom: true },
-  { kind: "Custom app", name: "Incident", topic: "truststream.incidents-ranked", custom: true },
+  { kind: "Input connector", name: "Fleet generator", topic: "truststream_raw_telemetry", custom: true },
+  { kind: "Custom app", name: "Sanitize", topic: "truststream_clean_telemetry · dead_letter", custom: true },
+  { kind: "Custom app", name: "Detect (incl. geofence)", topic: "truststream_events_detected", custom: true },
+  { kind: "Custom app", name: "Incident", topic: "truststream_incidents_ranked", custom: true },
   { kind: "Output connector", name: "MongoDB", topic: "incidents · counters", custom: false },
 ];
 
