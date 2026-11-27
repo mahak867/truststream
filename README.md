@@ -17,6 +17,18 @@ Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
 
 ![Architecture](dashboard/docs/architecture.png)
 
+## Deploying on Condense
+Condense builds each application from the root of a branch, so every service is also published as its own branch by `scripts/sync-app-branches.sh`:
+
+| Branch | Service | Publish in Condense as |
+|---|---|---|
+| `app/generator` | Fleet generator | Custom **Input Connector** |
+| `app/sanitize` | Sanitize | Custom **Transform** |
+| `app/detect` | Detect | Custom **Transform** |
+| `app/incident` | Incident | Custom **Transform** |
+
+The MongoDB output uses Condense's prebuilt connector. Kafka credentials are set as Condense ENVs and are never stored in the repo.
+
 ## Disclosures
 - The dashboard frontend was prepared before the build window (allowed by the rules when disclosed).
 - AI tools used: Claude (planning, code and writing help) and Condense's Vapr assistant. The team reviewed and tested everything submitted.
