@@ -61,14 +61,14 @@ def main():
         for tr in truths:
             prod.send(truth_t, tr["vehicle_id"], tr)
         if fleet.elapsed % 60 == 0:
-            log(SERVICE, "progress", sim_seconds=fleet.elapsed, produced=prod.count)
+            log(SERVICE, "progress", sim_seconds=fleet.elapsed, sent=prod.count, delivered=prod.delivered, failed=prod.failed)
         if max_sim_s and fleet.elapsed >= max_sim_s:
             break
         if tick:
             next_t += tick
             time.sleep(max(0.0, next_t - time.monotonic()))
-    prod.flush()
-    log(SERVICE, "done", produced=prod.count)
+    pending = prod.flush()
+    log(SERVICE, "done", sent=prod.count, delivered=prod.delivered, failed=prod.failed, undelivered=pending)
 
 
 if __name__ == "__main__":
