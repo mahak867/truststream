@@ -149,6 +149,7 @@ class Sanitizer:
             if not st.last_fix or p["ts"] >= st.last_fix[2]:
                 st.last_fix = (clean["lat"], clean["lon"], p["ts"])
 
+        clean["raw_lat"], clean["raw_lon"] = lat, lon  # static detector judges raw positions
         clean["late"] = late
         clean["pos_quality"] = quality
         clean["_src"] = src
