@@ -11,7 +11,7 @@ Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
 |---|---|
 | `dashboard/` | Fleet-manager and driver web app (React + Vite). **Prepared before the build window with mock data and disclosed as such**; see `dashboard/README.md` |
 | `generator/` | Synthetic fleet generator, a Condense custom input connector (Python) |
-| `apps/` | Condense custom applications: `sanitize/`, `detect/` and `incident/` (done) |
+| `apps/` | Condense custom applications: `sanitize/`, `detect/`, `incident/` and `api/` (done) |
 | `tests/` | Offline tests: `python3 tests/test_pipeline.py` |
 | `api/` | *(build window)* Read API serving the dashboard from MongoDB |
 
@@ -26,6 +26,7 @@ Condense builds each application from the root of a branch, so every service is 
 | `app/sanitize` | Sanitize | Custom **Transform** |
 | `app/detect` | Detect | Custom **Transform** |
 | `app/incident` | Incident | Custom **Transform** |
+| `app/api` | API and live benchmark | Custom **Transform** with HTTPS server exposed |
 
 The MongoDB output uses Condense's prebuilt connector. Kafka credentials are set as Condense ENVs and are never stored in the repo.
 

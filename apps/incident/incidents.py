@@ -65,6 +65,8 @@ class Incidents:
             self.open[key] = inc
         inc["n_events"] += 1
         inc["last_ts"] = det["ts"]
+        inc.setdefault("event_ts", []).append(det["ts"])
+        inc["event_ts"] = inc["event_ts"][-20:]
         inc["detected_late"] = inc["detected_late"] or bool(det.get("late"))
         more_extreme = abs((det["value"] or 0)) > abs(inc["_peak"] or 0)
         if more_extreme or inc["n_events"] == 1:
@@ -85,7 +87,10 @@ class Incidents:
             {"stage": "detected", "app": "Detect", "topic": (det_src or {}).get("topic"), "partition": (det_src or {}).get("partition"), "offset": (det_src or {}).get("offset"), "records": inc["n_events"], "ts": det["ts"], "note": f"{inc['n_events']} ADAPTIVE detection(s)"},
             {"stage": "incident", "app": "Incident", "topic": self.out_topic, "partition": None, "offset": None, "records": 1, "ts": det["ts"], "note": "Grouped, scored, sent to the MongoDB output connector"},
         ]
-        raw_score = BASE[typ] + 10 * (inc["n_events"] - 1) + 15 * inc["_excess"]
+        base = BASE[typ]
+        if typ == "HARSH_BRAKE" and isinstance(inc["_peak"], (int, float)) and inc["_peak"] <= -0.45:
+            base = 55  # severe braking is a safety event: always reaches the manager
+        raw_score = base + 10 * (inc["n_events"] - 1) + 15 * inc["_excess"]
         inc["severity_score"] = round(min(100, raw_score) * self.weight(vid, typ))
         inc["notified"] = inc["severity_score"] >= NOTIFY_AT or typ in LOCKED
         inc["location"] = {"lat": det["lat"], "lon": det["lon"]} if det.get("lat") is not None else None

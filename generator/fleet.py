@@ -106,7 +106,8 @@ class Fleet:
         self.seed = seed
         self.t = start_ms
         self.chaos = chaos
-        self.highway = Path(HIGHWAY)
+        # trucks shuttle Bengaluru -> Chennai -> Bengaluru instead of parking at the end
+        self.highway = Path(HIGHWAY + HIGHWAY[-2::-1], loop=True)
         self.loop = Path(BUS_LOOP, loop=True)
         self.vehicles: list[Vehicle] = []
         personas = PERSONAS[:]
@@ -181,7 +182,7 @@ class Fleet:
                 v.episode = ("firm_brake", 2, None)  # hard negative
             elif v.persona == "normal" and r < 1 / 5400:
                 v.episode = ("harsh_brake", 2, None)  # rare genuine event for anyone
-            elif v.persona == "idler" and r < 1 / 1800:
+            elif v.persona == "idler" and r < 1 / 1800 and not any(in_box(lat, lon, b) for b in DEPOTS):
                 v.episode = ("long_idle", rng.randint(400, 700), None)
             elif v.vehicle_type == "BUS" and r < 1 / 2400 and v.persona != "firm_bus":
                 v.episode = ("park_yard", rng.randint(240, 480), None)
@@ -219,7 +220,7 @@ class Fleet:
             panic = True
 
         # overspeed truth: aggressive drivers entering a zone over the limit + 5 for 10 s
-        if zone_limit and v.persona == "aggressive" and v.speed > zone_limit + 5 and not getattr(v, "_os", False):
+        if zone_limit and v.persona == "aggressive" and v.speed > zone_limit and not getattr(v, "_os", False):
             v._os = True
             truths.append(self._truth(v, "OVERSPEED_ZONE", self.t, self.t + 60_000))
         if not zone_limit:
