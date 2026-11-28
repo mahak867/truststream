@@ -1,40 +1,169 @@
 # TrustStream
 
-**Fewer telematics alerts, each one proven.** A real-time pipeline on [Condense](https://www.condense.io) that turns raw vehicle telemetry into a few ranked, evidence-backed incidents for Indian commercial fleets, and measures its own accuracy.
+**Fewer telematics alerts, each one proven.** TrustStream is a real-time pipeline on [Condense](https://www.condense.io). It turns raw telemetry from Indian commercial fleets into a few ranked, evidence-backed incidents, and it measures its own accuracy while it runs.
 
 Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
 
-> Work in progress. The pipeline is built during the 48-hour window (28–29 Nov 2026). This README is completed at submission.
-
-## Repository layout
-| Folder | What it is |
+| | |
 |---|---|
-| `dashboard/` | Fleet-manager and driver web app (React + Vite). **Prepared before the build window with mock data and disclosed as such**; see `dashboard/README.md` |
-| `generator/` | Synthetic fleet generator, a Condense custom input connector (Python) |
-| `apps/` | Condense custom applications: `sanitize/`, `detect/`, `incident/` and `api/` (done) |
-| `tests/` | Offline tests: `python3 tests/test_pipeline.py` |
-| `api/` | *(build window)* Read API serving the dashboard from MongoDB |
+| **Live dashboard** | https://truststream-sand.vercel.app (reads the live Condense pipeline; no login) |
+| **Live API on Condense** | https://app.condense.io/1088ac84-e775-4fce-817d-ff8012f3d680/health |
+| **Demo video** | _added at submission_ |
 
+![TrustStream overview](dashboard/docs/overview.png)
+
+## The problem
+A fleet manager with 20 trucks gets alerts from every device that crosses a fixed threshold: harsh braking at −0.35 g, any overspeed, any position outside a fence. On Indian roads most of these alerts are noise:
+- a city bus braking firmly but normally at a signal
+- GPS drifting while a truck is parked under a flyover
+- a burst of stale packets arriving after a truck leaves a network dead zone on the Krishnagiri ghat
+- ignition sensors flickering on a rough road
+
+Managers stop reading alerts, drivers stop trusting the data, and the one real crash gets lost in the queue.
+
+**Who it is for:**
+- **Fleet manager:** a short inbox of incidents, each with the evidence behind it.
+- **Driver:** can see why something was flagged and dispute it.
+
+## Results
+**Held-out benchmark.** Seeds 6–10, 6 simulated hours each, 20 vehicles. Thresholds were tuned only on seeds 1–5. Values are mean [min–max].
+
+| Detector | Alerts / vehicle-day | Precision | Recall | Median time to detect |
+|---|---|---|---|---|
+| Static device thresholds | 150.2 [108.4–193.4] | 14% [8–18%] | 92% [87–96%] | 0 s |
+| **TrustStream** | **19.3** [16.6–22.8] | **97%** [94–99%] | **97%** [96–98%] | **2 s** |
+
+That is **7.8× fewer alerts**, and **97 of every 100 alerts are real** instead of 14. Recall rises as well, because adaptive baselines catch moderate braking that is unusual for that particular vehicle.
+
+The p95 time to detect is about 5 minutes. That comes entirely from long-idle events, which by definition need 5 minutes of idling before they are true. Harsh braking, crashes and panic alerts are detected within about 2 s.
+
+**Live on Condense.** The API scores the live stream against the generator's truth topic as it runs. The *Overview* page of the [dashboard](https://truststream-sand.vercel.app) shows the current numbers and a side-by-side feed of static alarms (each marked real or false, with the cause) next to TrustStream incidents.
+
+Reproduce the held-out table in about 2 minutes. It runs the same code as the Condense apps, in one process, scored by the API's own scorer:
+```bash
+python3 scripts/replay_benchmark.py
+```
+
+## Architecture
 ![Architecture](dashboard/docs/architecture.png)
 
-## Deploying on Condense
-Condense builds each application from the root of a branch, so every service is also published as its own branch by `scripts/sync-app-branches.sh`:
+The pipeline as deployed in our Condense workspace:
 
-| Branch | Service | Publish in Condense as |
+![Condense pipeline canvas](dashboard/docs/condense-pipeline.png)
+
+| Stage | Condense type | Reads | Writes |
+|---|---|---|---|
+| `fleet-generator` | Custom **Input Connector** | `generator_control` | `raw_telemetry`, `truth_events` |
+| `sanitize` | Custom **Transform** | `raw_telemetry` | `clean_telemetry`, `dead_letter`, `pipeline_stats` |
+| `detect` | Custom **Transform** | `clean_telemetry` | `events_detected` (static and adaptive, side by side) |
+| `incident` | Custom **Transform** | `events_detected`, `generator_control` | `incidents_ranked` |
+| `api` | Custom **Output Connector**, HTTPS exposed through Condense | 6 topics | REST API for the dashboard; writes decisions and demo commands to `generator_control` |
+
+All topics are prefixed `truststream_` and run on the event's shared Kafka (SASL/SCRAM). The pipeline uses 8 topics.
+
+## How it works
+**Sanitize**
+- Drops duplicate packets by message ID.
+- Validates the schema, value ranges and India bounds, and sends bad records to `dead_letter` with a reason.
+- Accepts live packets up to 30 s late.
+- Accepts buffered "history" packets from network dead zones up to 30 min late. They are marked `late` and never trigger real-time alerts twice.
+- Cleans GPS: freezes jitter while parked and drops impossible jumps. The raw position is kept beside the cleaned one as evidence.
+
+**Detect.** Runs two detectors on the same stream, so the comparison is fair:
+- **Static:** edge-triggered device thresholds, which is what most telematics boxes do today.
+- **Adaptive:**
+  - Severe braking (≤ −0.45 g) always alerts.
+  - Moderate braking alerts only if it is unusual *for this vehicle*: below the mean minus 2σ of its last 50 braking peaks.
+  - Overspeed must be sustained for 10 s over the zone limit, using cleaned positions.
+  - Idle means 5 min outside a depot.
+  - Geofence exit must last 30 s on cleaned GPS.
+  - Crash means a drop of ≥ 30 km/h with ≥ 2.5 g impact, followed by 10 s stationary.
+  - Panic always alerts.
+
+  Every detection carries a `why`, the vehicle's baseline, the raw and cleaned values, and the last 60 s of signal.
+
+**Incident**
+- Groups related detections within 5 minutes into one incident.
+- Scores severity from the event type, repetition and how far the value exceeds the threshold.
+- Notifies only at a score of 50 or more.
+- Attaches a proof trail back to the Kafka topic, partition and offset of every source packet.
+
+**Disputes**
+- A driver can dispute an incident and a manager decides.
+- Each dismissal lowers that vehicle-and-type weight by 0.15, down to a floor of 0.5.
+- Crash and panic weights are locked and can never be suppressed.
+
+**API and live benchmark.** Keeps live state, serves `/snapshot`, and continuously matches every static alarm and every incident against ground truth, using the rule below. It also reports ingest latency and per-topic freshness.
+
+## Benchmark method
+- The generator emits ground truth for every real event, plus **hard negatives**: firm-braking buses, GPS jitter, ignition flicker and dead-zone bursts. These look like events but are not.
+- **Match rule:** an alert is correct if the vehicle and type match a real truth event and the alert time is within [start, end + 60 s]. Each truth event counts once.
+- An incident that groups several events counts as **one** alert but covers each event it contains.
+- Recall counts only truth events old enough to have been detectable.
+- Thresholds were tuned on seeds 1–5 and are reported on seeds 6–10.
+
+## Try the live demo
+On the dashboard:
+1. **Overview:** static alarms (left) next to TrustStream incidents (right) on the same stream, with the measured benchmark.
+2. **Incidents:** open one to see the evidence chart, the vehicle's own baseline, and the proof trail to Kafka offsets. Confirm or dismiss it.
+3. **Fleet map:** live positions, speed zones and no-network stretches. Trucks in a dead zone show as buffering.
+4. **Pipeline:** live throughput, dead-letter reasons, the last dead-zone burst recovered, and latency.
+5. **Driver view:** what the driver sees, and the dispute flow.
+6. **Guided demo:** the button in the top bar walks through the story in 9 steps. It triggers a network dead zone and a panic button on a live truck. The **Pipeline** page also has dead-zone, panic and crash buttons. Each command travels through the Condense pipeline like real device data.
+
+## Run it yourself
+Tests and the offline benchmark need only Python 3.10+:
+```bash
+python3 tests/test_pipeline.py
+```
+```bash
+python3 scripts/replay_benchmark.py --seeds 6 --hours 24
+```
+
+Dashboard. Without `VITE_API_URL` it runs on built-in mock data:
+```bash
+cd dashboard && npm install && VITE_API_URL=https://app.condense.io/1088ac84-e775-4fce-817d-ff8012f3d680 npm run dev
+```
+
+### Deploying on Condense
+Condense builds each application from the root of a branch, so `scripts/sync-app-branches.sh` publishes every service as its own branch:
+
+| Branch | Service | Publish as |
 |---|---|---|
-| `app/generator` | Fleet generator | Custom **Input Connector** |
-| `app/sanitize` | Sanitize | Custom **Transform** |
-| `app/detect` | Detect | Custom **Transform** |
-| `app/incident` | Incident | Custom **Transform** |
-| `app/api` | API and live benchmark | Custom **Transform** with HTTPS server exposed |
+| `app/generator` | Fleet generator | Custom Input Connector |
+| `app/sanitize` | Sanitize | Custom Transform |
+| `app/detect` | Detect | Custom Transform |
+| `app/incident` | Incident | Custom Transform |
+| `app/api` | API and live benchmark | Custom Output Connector, "Expose HTTPs Server" on |
 
-The MongoDB output uses Condense's prebuilt connector. Kafka credentials are set as Condense ENVs and are never stored in the repo.
+Each service is configured only through environment variables, set in Condense. **No secrets are stored in this repo.**
+
+| Variable | Used by | Default |
+|---|---|---|
+| `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_USERNAME`, `KAFKA_PASSWORD` (masked) | all | – |
+| `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM` | all | `SASL_PLAINTEXT`, `SCRAM-SHA-512` |
+| `TOPIC_RAW`, `TOPIC_TRUTH`, `TOPIC_CLEAN`, `TOPIC_DEAD`, `TOPIC_DETECTED`, `TOPIC_INCIDENTS`, `TOPIC_STATS`, `TOPIC_CONTROL` | per stage | `truststream_*` |
+| `GROUP` | consumers | `truststream_<service>` |
+| `SEED`, `TIME_SCALE`, `CHAOS`, `MAX_SIM_SECONDS` | generator | `6`, `1`, `1`, `0` (run forever) |
+| `portNumber` / `PORT`, `AUTO_OFFSET_RESET` | api | set by Condense / `8080`, `earliest` |
+
+## Limits
+- **Synthetic data only.** The results show the method works; they are not a claim of real-world accuracy.
+- **We wrote both the generator and the detectors.** Held-out seeds and hard negatives reduce that bias but do not remove it.
+- **Thresholds are tuned for this fleet mix.** A real deployment would calibrate them per fleet. The adaptive baselines do part of that automatically.
+- **The API keeps state in memory.** After a restart it rebuilds from Kafka's 30-minute retention. A production version would persist incidents to a database.
+
+## What's next
+- Real devices over MQTT through Condense's input connectors.
+- Persisting incidents and dispute history to a database.
+- Per-fleet calibration.
+- Exporting incident evidence packs for insurers and accident claims.
 
 ## Disclosures
-- The dashboard frontend was prepared before the build window (allowed by the rules when disclosed).
-- AI tools used: Claude (planning, code and writing help) and Condense's Vapr assistant. The team reviewed and tested everything submitted.
-- All data is synthetic.
-- Each service vendors the `confluent-kafka` 2.6.1 wheel (Apache 2.0, unmodified) in `wheels/`, so Docker builds work without reaching PyPI.
+- **Dashboard prepared early:** the dashboard frontend (React + Vite) was prepared before the build window with mock data, as the rules allow when disclosed. The backend, all Condense apps and the live wiring were built during the window. See `dashboard/README.md`.
+- **AI tools:** Claude, for planning, code and writing help, and Condense's Vapr assistant. The team reviewed, ran and tested everything submitted.
+- **Open-source libraries:** React, Vite, Leaflet and React-Leaflet (MIT). Map tiles © OpenStreetMap contributors. `confluent-kafka` 2.6.1 (Apache 2.0) is vendored unmodified in each service's `wheels/` so Docker builds work without PyPI.
+- **Data:** all data is synthetic.
 
 ## License
 MIT. See `LICENSE`.
