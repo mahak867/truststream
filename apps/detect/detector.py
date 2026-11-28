@@ -28,6 +28,7 @@ STATIC_IDLE_S, ADAPTIVE_IDLE_S = 180, 300
 OVERSPEED_MARGIN_KPH, OVERSPEED_MIN_S = 5, 10
 GEOFENCE_MIN_S = 30
 REFRACTORY_MS = 60_000
+SESSION_RESET_MS = 60 * 60_000  # live data jumping back > 1 h: the source restarted, start the vehicle afresh
 
 HIGHWAY = [
     (12.9716, 77.5946), (12.9180, 77.6730), (12.8450, 77.7400), (12.7409, 77.8253),
@@ -137,6 +138,8 @@ class Detector:
             return []  # markers (e.g. DEAD_ZONE_RECOVERED) are not detections
         rec = {**rec, "_clean_src": clean_src}
         st = self.state.setdefault(rec["vehicle_id"], VState())
+        if st.hist and not rec.get("late") and rec["ts"] < st.hist[-1][0] - SESSION_RESET_MS:
+            st = self.state[rec["vehicle_id"]] = VState()
         st.hist.append((rec["ts"], rec["accel_long_g"], rec["speed_kph"]))
         out = []
         add = lambda x: x and out.append(x)  # noqa: E731

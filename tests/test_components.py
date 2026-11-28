@@ -293,6 +293,62 @@ def test_held_out_seed_beats_static_end_to_end():
     assert t["recall"] >= s["recall"] - 0.05
 
 
+# ---------------------------------------------------------------- generator restart (clock jumps back)
+AHEAD = 96 * 3_600_000  # a 10x-speed run that has been going for ~9.6 h is 96 h ahead of real time
+
+
+def test_sanitize_starts_a_new_session_when_the_source_restarts():
+    s = Sanitizer("c", "d")
+    for i in range(3):
+        s.process(pkt(i, ts=T0 + AHEAD + i * 1000, sent_ts=T0 + AHEAD + i * 1000))
+    out = s.process(pkt(0))  # restarted source: same msg_id m0, clock 96 h earlier
+    assert out and out[-1][0] == "c", out  # accepted, not "too late" and not a duplicate
+    assert s.process(pkt(1))[-1][0] == "c"
+    assert s.counters["session_resets"] == 1 and s.counters["dead_letter"] == 0
+
+
+def test_detect_recovers_after_the_source_restarts():
+    d = Detector("e")
+    for i in range(5):
+        d.process(clean(pkt(i, ts=T0 + AHEAD + i * 1000, msg_id=f"a{i}")))
+    for i in range(3):  # parked in a speed zone in the old run would leave timers set; new run must start clean
+        d.process(clean(pkt(i, msg_id=f"b{i}")))
+    hit = [x[2] for x in d.process(clean(pkt(3, panic=True, msg_id="b3")))]
+    assert any(x["type"] == "PANIC" for x in hit)
+    assert d.state["V1"].hist[0][0] == T0  # old run's history is gone from the evidence window
+
+
+def test_incident_does_not_merge_across_a_restart():
+    inc = Incidents("i")
+    old = inc.on_detection(det(AHEAD))[0][2]
+    new = inc.on_detection(det(0))[0][2]
+    assert new["incident_id"] != old["incident_id"] and new["n_events"] == 1
+
+
+def test_incident_still_groups_slightly_late_detections():
+    inc = Incidents("i")
+    a = inc.on_detection(det(10 * 60_000))[0][2]
+    b = inc.on_detection(det(8 * 60_000))[0][2]  # buffered event from 2 min earlier, delivered after a dead zone
+    assert a["incident_id"] == b["incident_id"] and b["n_events"] == 2
+
+
+def test_api_scores_only_the_new_run_after_a_restart():
+    st = LiveState()
+    for base, tag in ((T0 + AHEAD, "old"), (T0, "new")):
+        for i in range(0, 3_600_000, 60_000):
+            st.on_message("truststream_clean_telemetry", {"vehicle_id": "V1", "ts": base + i, "lat": 12.9, "lon": 77.6})
+        st.on_message("truststream_truth_events", _truth("V1", "HARSH_BRAKE", base + 100_000, base + 102_000))
+        st.on_message("truststream_events_detected", {"detector": "STATIC", "vehicle_id": "V1", "type": "HARSH_BRAKE", "ts": base + 100_500, "value": -0.5})
+        st.on_message("truststream_incidents_ranked", {"incident_id": f"INC-{tag}", "vehicle_id": "V1", "type": "HARSH_BRAKE",
+                                                       "first_ts": base + 100_500, "last_ts": base + 100_500, "notified": True})
+    snap = st.snapshot()
+    assert st.runs == 2 and snap["now"] < T0 + 2 * 3_600_000
+    assert [i["incident_id"] for i in snap["incidents"]] == ["INC-new"]
+    assert len(st.truths) == 1 and len(st.static_alerts) == 1
+    s, t = snap["benchmark"]["scores"]
+    assert s["precision"] == 1.0 and t["precision"] == 1.0 and "1.0 simulated hours" in snap["benchmark"]["seeds"]
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in list(globals().items()):

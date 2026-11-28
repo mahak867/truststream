@@ -14,6 +14,7 @@ from collections import deque
 
 REAL_TYPES = {"HARSH_BRAKE", "OVERSPEED_ZONE", "LONG_IDLE", "CRASH", "PANIC", "GEOFENCE_EXIT"}
 MATCH_GRACE_MS = 60_000
+SESSION_RESET_MS = 60 * 60_000  # live data jumping back > 1 h means the generator restarted: score the new run only
 HARD_NEG_CAUSE = {
     "FIRM_BRAKER": "Firm but normal city-bus braking",
     "GPS_JITTER": "GPS jitter while parked",
@@ -72,6 +73,7 @@ class LiveState:
         self._last_tp = None
         self.min_ts = None
         self.max_ts = None
+        self.runs = 1
         self.ingest_lat: deque = deque(maxlen=2000)  # ms from device send to clean record written
         self.fresh: dict[str, float] = {}           # topic -> wall time of newest message seen
 
@@ -107,6 +109,8 @@ class LiveState:
             return
         self.arrival[vid] = time.time()
         ts = r.get("ts")
+        if isinstance(ts, int) and not r.get("late") and self.max_ts and ts < self.max_ts - SESSION_RESET_MS:
+            self._new_run(ts)
         if isinstance(ts, int):
             self.min_ts = ts if self.min_ts is None else min(self.min_ts, ts)
             self.max_ts = ts if self.max_ts is None else max(self.max_ts, ts)
@@ -125,6 +129,20 @@ class LiveState:
             v["lat"], v["lon"] = r["lat"], r["lon"]
         v.update(speed_kph=r.get("speed_kph", 0), heading_deg=r.get("heading_deg", 0),
                  ignition=r.get("ignition", True), last_ts=ts or 0)
+
+    def _new_run(self, ts):
+        """The generator restarted with a fresh clock. Drop everything stamped by the previous run
+        (it is ahead of the new clock) so the benchmark and "x min ago" describe the new run only."""
+        keep = ts + SESSION_RESET_MS
+        self.truths = [t for t in self.truths if t["start_ts"] <= keep]
+        self.truth_idx = {}
+        for t in self.truths:
+            self.truth_idx.setdefault(t.get("vehicle_id"), []).append(t)
+        self.incidents = {k: i for k, i in self.incidents.items() if i.get("first_ts", 0) <= keep}
+        self.static_alerts = deque((a for a in self.static_alerts if a[2] <= keep), maxlen=self.static_alerts.maxlen)
+        self.static_feed = deque((f for f in self.static_feed if f["ts"] <= keep), maxlen=self.static_feed.maxlen)
+        self.min_ts, self.max_ts = ts, ts
+        self.runs += 1
 
     def _truth_for(self, vid, typ, ts, real=True):
         for t in self.truth_idx.get(vid, ()):

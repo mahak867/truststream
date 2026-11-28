@@ -12,6 +12,7 @@ from __future__ import annotations
 BASE = {"CRASH": 100, "PANIC": 100, "HARSH_BRAKE": 40, "OVERSPEED_ZONE": 35, "GEOFENCE_EXIT": 30, "LONG_IDLE": 15}
 GROUP_MS = 5 * 60_000
 NOTIFY_AT = 50
+SESSION_RESET_MS = 60 * 60_000  # a detection > 1 h older than the open incident belongs to a restarted source
 LOCKED = {"CRASH", "PANIC"}
 UNIT = {"accel": ("Longitudinal acceleration", "g"), "speed": ("Speed", "km/h")}
 
@@ -53,7 +54,8 @@ class Incidents:
         vid, typ = det["vehicle_id"], det["type"]
         key = (vid, typ)
         inc = self.open.get(key)
-        if inc is None or det["ts"] - inc["last_ts"] > GROUP_MS or typ in LOCKED:
+        if (inc is None or det["ts"] - inc["last_ts"] > GROUP_MS or det["ts"] < inc["last_ts"] - SESSION_RESET_MS
+                or typ in LOCKED):
             self.seq += 1
             inc = {
                 "incident_id": f"INC-{det['ts'] // 1000}-{self.seq:04d}",
