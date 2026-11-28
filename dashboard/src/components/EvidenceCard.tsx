@@ -54,10 +54,13 @@ export function EvidenceCard({ incident, role }: { incident: Incident; role: Rol
       <div className="card-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <p className="why"><strong>Why this was flagged: </strong>{ev.why}</p>
 
-        <EvidenceChart points={ev.timeline} mean={ev.baseline_mean} std={ev.baseline_std} threshold={ev.threshold} unit={ev.unit} signal={ev.signal} />
+        <EvidenceChart points={ev.timeline} mean={ev.baseline_mean} std={ev.baseline_std}
+          threshold={locked ? null : ev.threshold /* crash threshold is in g, the chart shows speed */} unit={ev.unit} signal={ev.signal} />
 
         <dl className="facts" style={{ margin: 0 }}>
-          <div><dt>Peak</dt><dd>{fmt(ev.peak_value)} {ev.unit}</dd></div>
+          {incident.type === "PANIC" ? <div><dt>Trigger</dt><dd>Panic button</dd></div>
+            : incident.type === "CRASH" ? <div><dt>Impact</dt><dd>{fmt(Math.abs(ev.peak_value))} g</dd></div>
+            : <div><dt>Peak</dt><dd>{fmt(ev.peak_value)} {ev.unit}</dd></div>}
           <div><dt>This vehicle's normal</dt><dd>{ev.baseline_std > 0 ? `${fmt(ev.baseline_mean)} ± ${fmt(ev.baseline_std)}` : "—"} {ev.baseline_std > 0 ? ev.unit : ""}</dd></div>
           <div><dt>Events grouped</dt><dd>{incident.n_events} in {Math.max(1, Math.round((incident.last_ts - incident.first_ts) / 60000))} min</dd></div>
           <div><dt>Dispute weight</dt><dd>{locked ? "Fixed 1.00" : weight.toFixed(2)}</dd></div>
