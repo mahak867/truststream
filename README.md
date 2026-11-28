@@ -34,6 +34,7 @@ The MongoDB output uses Condense's prebuilt connector. Kafka credentials are set
 - The dashboard frontend was prepared before the build window (allowed by the rules when disclosed).
 - AI tools used: Claude (planning, code and writing help) and Condense's Vapr assistant. The team reviewed and tested everything submitted.
 - All data is synthetic.
+- Each service vendors the `confluent-kafka` 2.6.1 wheel (Apache 2.0, unmodified) in `wheels/`, so Docker builds work without reaching PyPI.
 
 ## License
 MIT. See `LICENSE`.
