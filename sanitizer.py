@@ -23,6 +23,10 @@ REQUIRED = {
 LIVE_LATENESS_MS = 30_000
 HISTORY_LATENESS_MS = 30 * 60_000
 DEDUPE_WINDOW_MS = 30 * 60_000
+# A live packet more than an hour behind the vehicle's newest one cannot be late data (history is
+# capped at 30 min): the device clock or the source restarted. Start a new session for that vehicle
+# instead of rejecting everything it sends from now on.
+SESSION_RESET_MS = 60 * 60_000
 JITTER_FREEZE_M = 300
 MAX_IMPLIED_KPH = 150
 MIN_SATS = 5
@@ -71,7 +75,7 @@ class Sanitizer:
         self.dead_topic = dead_topic
         self.state: dict[str, VehicleState] = {}
         self.counters = dict(packets_in=0, clean_out=0, dupes_dropped=0, dead_letter=0,
-                             history_accepted=0, jitter_suppressed=0, dead_zones=0, too_late=0)
+                             history_accepted=0, jitter_suppressed=0, dead_zones=0, too_late=0, session_resets=0)
         self.last_burst = None
 
     def _dead(self, p, reason, src):
@@ -90,6 +94,10 @@ class Sanitizer:
         # 1. dedupe first, so a retransmitted bad packet is quarantined only once
         vid = p.get("vehicle_id")
         st = self.state.setdefault(vid, VehicleState()) if isinstance(vid, str) else None
+        if (st is not None and st.max_live_ts and p.get("packet_status") == "L" and isinstance(p.get("ts"), int)
+                and not isinstance(p.get("ts"), bool) and p["ts"] < st.max_live_ts - SESSION_RESET_MS):
+            self.state[vid] = st = VehicleState()
+            self.counters["session_resets"] += 1
         mid = p.get("msg_id")
         if st is not None and isinstance(mid, str):
             if mid in st.seen:
