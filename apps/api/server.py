@@ -53,6 +53,16 @@ def consume():
             time.sleep(5)
 
 
+ROUTE = re.compile(r"(/health|/snapshot|/incidents/[^/]+/(?:dispute|decision)|/demo/[a-z-]+)/?$")
+
+
+def route(raw_path: str) -> str:
+    """Condense's ingress serves the app under /<uuid>/...; accept the route with or without that prefix."""
+    path = raw_path.split("?")[0]
+    m = ROUTE.search(path)
+    return m.group(1) if m else path.rstrip("/")
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code, body):
         data = json.dumps(body, separators=(",", ":")).encode()
@@ -73,8 +83,8 @@ class Handler(BaseHTTPRequestHandler):
         self._send(204, {})
 
     def do_GET(self):
-        path = self.path.split("?")[0].rstrip("/")
-        if path in ("", "/health"):
+        path = route(self.path)
+        if path in ("", "/health") or re.fullmatch(r"/[0-9a-f-]{36}", path):
             return self._send(200, {"ok": True, "service": "truststream-api"})
         if path == "/snapshot":
             return self._send(200, STATE.snapshot())
@@ -86,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length) or b"{}") if length else {}
         except ValueError:
             return self._send(400, {"error": "invalid JSON"})
-        path = self.path.split("?")[0].rstrip("/")
+        path = route(self.path)
         m = re.fullmatch(r"/incidents/([^/]+)/(dispute|decision)", path)
         if m:
             iid, kind = m.groups()
