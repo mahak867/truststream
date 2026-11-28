@@ -51,7 +51,19 @@ That is **7.8× fewer alerts**, and **97 of every 100 alerts are real** instead 
 
 The p95 time to detect is about 5 minutes. That comes entirely from long-idle events, which by definition need 5 minutes of idling before they are true. Harsh braking, crashes and panic alerts are detected within about 2 s.
 
-**Live on Condense.** The API scores the live stream against the generator's truth topic as it runs. The *Overview* page of the [dashboard](https://truststream-sand.vercel.app) shows the current numbers and a side-by-side feed of static alarms (each marked real or false, with the cause) next to TrustStream incidents.
+**Live on Condense.** The API scores the live stream against the generator's truth topic as it runs. Here is a snapshot from `scripts/e2e_check.py` on 28 Nov 2026: 2.7 simulated hours, 54 real events and 150 hard negatives. It is a smaller sample than the held-out table, so the numbers are noisier.
+
+| Live pipeline | Alerts / vehicle-day | Precision | Recall |
+|---|---|---|---|
+| Static device thresholds | 215.7 | 10% | 91% |
+| **TrustStream** | **23.4** | **98%** | **100%** |
+
+Other live measurements:
+- A demo **panic button press reached the manager in 2.5 s**, end to end through Condense (including the API's 2 s snapshot cache).
+- Of 204,788 packets, 9,137 duplicates were dropped and 8,356 buffered dead-zone packets were recovered.
+- Only 0.4% of packets were dead-lettered.
+
+The *Overview* page of the [dashboard](https://truststream-sand.vercel.app) shows the current numbers, and a side-by-side feed of static alarms (each marked real or false, with the cause) next to TrustStream incidents.
 
 Reproduce the held-out table in about 2 minutes. It runs the same code as the Condense apps, in one process, scored by the API's own scorer:
 ```bash
