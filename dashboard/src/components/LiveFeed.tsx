@@ -9,10 +9,10 @@ import { Icon, SeverityBadge } from "./ui";
  */
 export function LiveFeed() {
   const snap = useSnapshot();
-  const windowMs = 60_000;
+  const windowMs = 10 * 60_000; // simulated time
   const staticRecent = snap.static_feed.filter((a) => snap.now - a.ts <= windowMs);
   const falseShare = staticRecent.length ? staticRecent.filter((a) => a.verdict === "false").length / staticRecent.length : 0;
-  const tsRecent = snap.incidents.filter((i) => i.notified && snap.now - i.last_ts <= windowMs * 10);
+  const tsRecent = snap.incidents.filter((i) => i.notified && snap.now - i.last_ts <= windowMs);
   const shownTs = snap.incidents.filter((i) => i.notified).slice(0, 7);
 
   return (
@@ -27,7 +27,7 @@ export function LiveFeed() {
         <div>
           <div className="compare-title">
             <i className="key key-2" />Static thresholds
-            <span className="feed-rate tabular">{staticRecent.length} alarms in the last minute · {Math.round(falseShare * 100)}% false</span>
+            <span className="feed-rate tabular">{staticRecent.length} alarms in the last 10 min · {Math.round(falseShare * 100)}% false</span>
           </div>
           <ul className="feed" aria-live="off">
             {snap.static_feed.slice(0, 7).map((a) => (

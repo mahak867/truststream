@@ -9,7 +9,7 @@ const STAGES = [
   { kind: "Custom app", name: "Sanitize", topic: "truststream_clean_telemetry · dead_letter", custom: true },
   { kind: "Custom app", name: "Detect (incl. geofence)", topic: "truststream_events_detected", custom: true },
   { kind: "Custom app", name: "Incident", topic: "truststream_incidents_ranked", custom: true },
-  { kind: "Output connector", name: "MongoDB", topic: "incidents · counters", custom: false },
+  { kind: "Output connector", name: "TrustStream API", topic: "HTTPS · dashboard + live benchmark", custom: true },
 ];
 
 const REASON_LABEL: Record<string, string> = {

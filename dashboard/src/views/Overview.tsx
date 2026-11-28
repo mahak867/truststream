@@ -13,6 +13,7 @@ export function Overview() {
   const critical = snap.incidents.filter((i) => (i.type === "CRASH" || i.type === "PANIC") && i.status === "OPEN");
   const recent = snap.incidents.filter((i) => i.notified).slice(0, 5);
   const inDeadZone = snap.vehicles.filter((v) => v.in_dead_zone).length;
+  const live = snap.benchmark.source === "measured";
 
   return (
     <>
@@ -83,9 +84,11 @@ export function Overview() {
 
       {snap.benchmark.per_seed && <SeedTable rows={snap.benchmark.per_seed} />}
 
-      <Card title="Alerts reaching the manager, per hour" sub="One simulated fleet-day, 20 vehicles">
-        <HourlyAlertsChart data={snap.benchmark.hourly} />
-        <ChartNote>Synthetic data. Thresholds frozen on seeds 1–5; reported numbers come from unseen seeds 6–10.</ChartNote>
+      <Card title="Alerts reaching the manager, per hour" sub={live ? "Live run on Condense, 20 vehicles, completed simulated hours" : "One simulated fleet-day, 20 vehicles"}>
+        <HourlyAlertsChart data={live ? snap.benchmark.hourly.slice(0, -1) : snap.benchmark.hourly} />
+        <ChartNote>{live
+          ? "Synthetic data, measured live: every alert is checked against the generator's ground-truth topic. The current, incomplete hour is not shown."
+          : "Synthetic data. Thresholds frozen on seeds 1–5; reported numbers come from unseen seeds 6–10."}</ChartNote>
       </Card>
 
       <ImpactRow alertsAvoidedPerVehicleDay={st.alerts_per_vehicle_day - ts.alerts_per_vehicle_day} vehicles={snap.vehicles.length} falseBefore={st.alerts_per_vehicle_day * (1 - st.precision)} falseAfter={ts.alerts_per_vehicle_day * (1 - ts.precision)} />
@@ -116,19 +119,18 @@ export function Overview() {
 
 /** Business impact, computed from the benchmark with one stated assumption. */
 function ImpactRow({ alertsAvoidedPerVehicleDay, vehicles, falseBefore, falseAfter }: { alertsAvoidedPerVehicleDay: number; vehicles: number; falseBefore: number; falseAfter: number }) {
-  const minutesPerAlert = 1;
-  const hoursSaved = (alertsAvoidedPerVehicleDay * vehicles * minutesPerAlert) / 60;
+  const avoidedPerHour = (alertsAvoidedPerVehicleDay * vehicles) / 24;
   const falseAvoided = (falseBefore - falseAfter) * vehicles;
   return (
     <section className="card" id="impact" aria-label="Impact">
       <div className="card-head">
         <div>
           <h2>What this means for a {vehicles}-vehicle fleet</h2>
-          <p className="card-sub">Estimate from the benchmark above. Assumes {minutesPerAlert} minute for a manager to open and judge one alert.</p>
+          <p className="card-sub">Computed from the benchmark above.</p>
         </div>
       </div>
       <div className="grid grid-3 card-body" style={{ gap: 0 }}>
-        <div className="impact-cell"><div className="stat-value">{hoursSaved.toFixed(1)} h</div><div className="stat-foot">manager time saved per day</div></div>
+        <div className="impact-cell"><div className="stat-value">{Math.round(avoidedPerHour)}</div><div className="stat-foot">fewer alerts to judge every hour</div></div>
         <div className="impact-cell"><div className="stat-value">{Math.round(falseAvoided)}</div><div className="stat-foot">false alarms avoided per day</div></div>
         <div className="impact-cell"><div className="stat-value">100%</div><div className="stat-foot">of crash and panic events delivered: never filtered, by design</div></div>
       </div>
