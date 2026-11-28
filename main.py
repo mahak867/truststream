@@ -56,7 +56,9 @@ def main():
     next_t = time.monotonic()
     while True:
         packets, truths = fleet.step()
+        wall = int(time.time() * 1000)
         for vid, pkt in packets:
+            pkt["wall_ts"] = wall  # real send time, used only to measure pipeline latency
             prod.send(raw_t, vid, pkt)
         for tr in truths:
             prod.send(truth_t, tr["vehicle_id"], tr)
