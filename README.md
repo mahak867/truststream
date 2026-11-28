@@ -60,6 +60,7 @@ The p95 time to detect is about 5 minutes. That comes entirely from long-idle ev
 
 Other live measurements:
 - A demo **panic button press reached the manager's screen in 1.6 s**, end to end through Condense. That is the dashboard's own timer on the *Pipeline* page; `e2e_check.py` measured 2.5 s, including the API's 2 s snapshot cache.
+- **Safety lane, live:** that panic paged the fleet manager, and the Confirm click on the dashboard was logged as the acknowledgement after 85.3 s. That was inside the 2-minute window, so no escalation was needed.
 - Of 204,788 packets, 9,137 duplicates were dropped and 8,356 buffered dead-zone packets were recovered.
 - Only 0.4% of packets were dead-lettered.
 
