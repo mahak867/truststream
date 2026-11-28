@@ -63,6 +63,29 @@ export function Pipeline() {
         <StatTile icon="map" label="GPS jumps suppressed" value={compact(c.jitter_suppressed)} foot="Parked jitter & impossible speed" />
       </div>
 
+      {snap.latency && (
+        <Card title="Pipeline latency and freshness" sub="Measured live: device send time to clean record on Condense, and how recently each stage produced data.">
+          <div className="grid grid-4" style={{ gap: 12 }}>
+            <div><div className="tiny muted">Device → clean, median</div><div className="stat-value">{snap.latency.ingest_p50_ms ?? "–"} ms</div></div>
+            <div><div className="tiny muted">Device → clean, p95</div><div className="stat-value">{snap.latency.ingest_p95_ms ?? "–"} ms</div></div>
+            <div><div className="tiny muted">Samples</div><div className="stat-value">{num(snap.latency.samples)}</div></div>
+            <div><div className="tiny muted">Stages live</div><div className="stat-value">{Object.values(snap.latency.freshness_s).filter((s) => s < 30).length} / {Object.keys(snap.latency.freshness_s).length}</div></div>
+          </div>
+          <table className="data" style={{ marginTop: 12 }}>
+            <thead><tr><th>Topic</th><th className="num">Last message</th><th>Status</th></tr></thead>
+            <tbody>
+              {Object.entries(snap.latency.freshness_s).map(([t, s]) => (
+                <tr key={t}>
+                  <td className="mono">truststream_{t}</td>
+                  <td className="num">{s < 1 ? "<1 s ago" : `${Math.round(s)} s ago`}</td>
+                  <td>{s < 30 ? <span className="pill" style={{ color: "var(--good-text)" }}><Icon name="check" size={12} /> Live</span> : <span className="pill"><Icon name="clock" size={12} /> Idle</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+
       <div className="grid grid-2">
         <Card title="Throughput" sub="Packets per minute, last 30 minutes">
           <Sparkline values={snap.throughput} label={`Throughput, latest ${rate} packets per minute`} />

@@ -78,6 +78,35 @@ export function HowItWorks() {
         </Card>
       </div>
 
+      <Card title="Why a fleet would pay for this" sub="Business case. Pricing and rollout figures are illustrative, not quotes.">
+        <div className="grid grid-3" style={{ gap: 16 }}>
+          <div>
+            <h3 style={{ marginBottom: 6 }}>Who pays</h3>
+            <ul className="bullets">
+              <li><strong>Fleet operators</strong> (trucking, buses, logistics): fewer false alerts, faster response to the real ones.</li>
+              <li><strong>Insurers</strong>: evidence-backed incidents for usage-based insurance and claims.</li>
+              <li><strong>Telematics and OEM platforms</strong>: an alert-quality layer they can offer on top of their device data.</li>
+            </ul>
+          </div>
+          <div>
+            <h3 style={{ marginBottom: 6 }}>How it fits in</h3>
+            <ul className="bullets">
+              <li>Runs on the packets fleets already stream. No new hardware.</li>
+              <li>Works with any tracker that sends position, speed and acceleration, including AIS-140-style devices.</li>
+              <li>Built on Condense, so it can run in the customer's own cloud (BYOC), as Condense's large OEM deployments do.</li>
+            </ul>
+          </div>
+          <div>
+            <h3 style={{ marginBottom: 6 }}>Rollout</h3>
+            <ul className="bullets">
+              <li><strong>Pilot:</strong> one depot, 50–100 vehicles, run beside the existing alarms for 4 weeks and compare.</li>
+              <li><strong>Pricing:</strong> per vehicle per month, plus an insurer export tier.</li>
+              <li><strong>Scale:</strong> every topic is keyed by vehicle, so more vehicles means more partitions and app replicas, not a redesign.</li>
+            </ul>
+          </div>
+        </div>
+      </Card>
+
       <Card title="Built for Configure 2026: disclosures">
         <ul className="bullets">
           <li>The pipeline, generator, Condense applications and read API were written inside the 48-hour build window.</li>

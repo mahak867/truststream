@@ -130,6 +130,8 @@ export class MockSource implements DataSource {
       dispute_weights: {},
       static_feed: [],
       last_burst: null,
+      latency: { ingest_p50_ms: 38, ingest_p95_ms: 112, samples: 2000,
+        freshness_s: { raw_telemetry: 0.2, clean_telemetry: 0.3, events_detected: 0.6, incidents_ranked: 1.1, pipeline_stats: 4.0 } },
     };
     for (let k = 14; k >= 0; k--) this.pushStatic(now - k * 4_000);
     this.seedIncidents(now);

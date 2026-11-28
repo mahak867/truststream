@@ -181,6 +181,13 @@ export interface Snapshot {
   /** Most recent static-threshold alarms (newest first) for the side-by-side feed. */
   static_feed: StaticAlert[];
   last_burst: BurstTrace | null;
+  /** Live pipeline latency, measured by the API (live mode only). */
+  latency?: {
+    ingest_p50_ms: number | null;
+    ingest_p95_ms: number | null;
+    samples: number;
+    freshness_s: Record<string, number>;
+  };
 }
 
 export type Decision = "CONFIRMED" | "DISMISSED";
