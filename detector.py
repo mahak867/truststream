@@ -90,6 +90,7 @@ class VState:
         self.last_fire: dict[str, int] = {}
         self.speed_hist: deque[tuple[int, float]] = deque(maxlen=4)
         self.impact_ts: int | None = None
+        self.still_since: int | None = None
         self.crash_fired_ts = 0
         # static alarms are edge-triggered: one alert per crossing, like a real device
         self.static_on: dict[str, bool] = {}
@@ -148,10 +149,16 @@ class Detector:
                 add(self._emit(rec, st, d, "PANIC", 1, None, "Panic button pressed.", refractory=False))
         st.speed_hist.append((ts, speed))
         if g <= -2.5 and len(st.speed_hist) >= 3 and st.speed_hist[0][1] - speed >= 30:
-            st.impact_ts = ts
-        if st.impact_ts and speed > 1:
-            st.impact_ts = None
-        if st.impact_ts and ts - st.impact_ts >= 10_000 and ts - st.crash_fired_ts > 120_000:
+            st.impact_ts, st.still_since = ts, None
+        if st.impact_ts:
+            # a 1 Hz device may still report some speed in the impact sample, so allow 3 s to come to rest
+            if speed <= 1:
+                st.still_since = st.still_since or ts
+            elif ts - st.impact_ts > 3_000:
+                st.impact_ts = st.still_since = None  # moving again: a pothole or hard stop, not a crash
+            else:
+                st.still_since = None
+        if st.impact_ts and st.still_since and ts - st.still_since >= 10_000 and ts - st.crash_fired_ts > 120_000:
             st.crash_fired_ts = ts
             why = "Speed fell by more than 30 km/h within 2 s with an impact above 2.5 g, then no movement for 10 s."
             for d in ("STATIC", "ADAPTIVE"):
