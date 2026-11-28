@@ -87,6 +87,12 @@ The pipeline as deployed in our Condense workspace:
 
 All topics are prefixed `truststream_` and run on the event's shared Kafka (SASL/SCRAM). The pipeline uses 8 topics.
 
+Condense tooling used:
+- **Kafka Portal:** topics, consumer groups and live message inspection.
+- **The in-browser IDE:** to build and publish each app.
+- **Pipeline canvas:** wiring and observability (CPU, logs).
+- **Vapr, the Condense AI assistant:** publish and deploy steps, the environment-variable schema, and diagnosing build logs.
+
 ## How it works
 **Sanitize**
 - Drops duplicate packets by message ID.
