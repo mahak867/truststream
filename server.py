@@ -117,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     global PRODUCER
-    port = int(env("PORT", "8080"))
+    port = int(env("portNumber") or env("PORT", "8080"))
     if env("DRY_RUN") != "1":
         PRODUCER = Producer(SERVICE)
         threading.Thread(target=consume, daemon=True).start()

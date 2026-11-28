@@ -10,7 +10,7 @@ Consumes the pipeline topics (clean telemetry, detections, incidents, truth, dea
 | `POST /incidents/<id>/decision` | Manager decision `{"decision": "CONFIRMED\|DISMISSED"}`, written to the control topic |
 | `POST /demo/<dead-zone\|panic\|crash>` | Demo command `{"vehicle_id": "..."}`, written to the control topic |
 
-Env vars: the usual `KAFKA_*`, plus `PORT` (default 8080), `GROUP` (default `truststream_api`), `TOPIC_CONTROL` and `AUTO_OFFSET_RESET` (default `earliest`, so it backfills the last 30 minutes of retention).
+Env vars: the usual `KAFKA_*`, plus `portNumber` (set by Condense when "Expose HTTPs Server" is on; falls back to `PORT`, default 8080), `GROUP` (default `truststream_api`), `TOPIC_CONTROL` and `AUTO_OFFSET_RESET` (default `earliest`, so it backfills the last 30 minutes of retention).
 
 Offline run (6 simulated hours, seed 6, all apps chained in-process):
 
