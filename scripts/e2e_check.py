@@ -16,7 +16,7 @@ import sys
 import time
 import urllib.request
 
-DEFAULT_API = "https://app.condense.io/1088ac84-e775-4fce-817d-ff8012f3d680"
+DEFAULT_API = "https://app.condense.io/54c46be3-9421-42ec-b995-b59f62802620"
 STAGES = ["clean_telemetry", "events_detected", "incidents_ranked", "truth_events", "pipeline_stats"]
 
 

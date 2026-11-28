@@ -9,7 +9,7 @@ Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
 | | |
 |---|---|
 | **Live dashboard** | https://truststream-sand.vercel.app (reads the live Condense pipeline; no login) |
-| **Live API on Condense** | https://app.condense.io/1088ac84-e775-4fce-817d-ff8012f3d680/health |
+| **Live API on Condense** | https://app.condense.io/54c46be3-9421-42ec-b995-b59f62802620/health |
 | **Demo video** | _added at submission_ |
 
 ![TrustStream overview](dashboard/docs/overview.png)
@@ -146,7 +146,7 @@ python3 scripts/replay_benchmark.py --seeds 6 --hours 24
 
 Dashboard. Without `VITE_API_URL` it runs on built-in mock data:
 ```bash
-cd dashboard && npm install && VITE_API_URL=https://app.condense.io/1088ac84-e775-4fce-817d-ff8012f3d680 npm run dev
+cd dashboard && npm install && VITE_API_URL=https://app.condense.io/54c46be3-9421-42ec-b995-b59f62802620 npm run dev
 ```
 
 ### Deploying on Condense
