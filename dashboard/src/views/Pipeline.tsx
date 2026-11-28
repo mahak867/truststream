@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useSnapshot, useSource } from "../data";
 import { BurstChart, Sparkline } from "../components/charts";
 import { Card, Icon, StatTile } from "../components/ui";
@@ -31,9 +31,31 @@ export function Pipeline() {
   const [last, setLast] = useState<string | null>(null);
   const rate = snap.throughput[snap.throughput.length - 1] ?? 0;
 
-  async function act(label: string, fn: () => Promise<void>) {
+  // End-to-end alert latency, measured from this browser: button press -> control topic -> generator ->
+  // sanitize -> detect -> incident -> API -> this dashboard. It is what a fleet manager actually waits.
+  const [probe, setProbe] = useState<{ vid: string; type: "PANIC" | "CRASH"; label: string; t0: number; before: Set<string> } | null>(null);
+  const [alertMs, setAlertMs] = useState<{ type: string; ms: number } | null>(null);
+
+  useEffect(() => {
+    if (!probe) return;
+    const hit = snap.incidents.find((i) => i.vehicle_id === probe.vid && i.type === probe.type && !probe.before.has(i.incident_id));
+    if (hit) {
+      const ms = Date.now() - probe.t0;
+      setAlertMs({ type: probe.type, ms });
+      setLast(`${probe.label} on ${probe.vid} reached this dashboard in ${(ms / 1000).toFixed(1)} s, end to end through Condense.`);
+      setProbe(null);
+    } else if (Date.now() - probe.t0 > 90_000) {
+      setLast(`${probe.label} on ${probe.vid} not back yet. If the vehicle is in a no-signal stretch, it arrives when coverage returns.`);
+      setProbe(null);
+    }
+  }, [snap, probe]);
+
+  async function act(label: string, fn: () => Promise<void>, type?: "PANIC" | "CRASH") {
+    const before = new Set(snap.incidents.filter((i) => i.vehicle_id === vehicleId && i.type === type).map((i) => i.incident_id));
+    const t0 = Date.now();
     await fn();
-    setLast(`${label} sent for ${vehicleId} at ${clock(Date.now())}`);
+    if (type) setProbe({ vid: vehicleId, type, label, t0, before });
+    setLast(`${label} sent for ${vehicleId} at ${clock(t0)}${type ? ". Timing it end to end…" : ""}`);
   }
 
   return (
@@ -73,10 +95,24 @@ export function Pipeline() {
       </div>
 
       {snap.latency && (
-        <Card title="Pipeline latency and freshness" sub="Measured live: device send time to clean record on Condense, and how recently each stage produced data.">
+        <Card title="Pipeline latency and freshness" sub="Measured live: how long a safety alert takes to reach the manager, the ingest delay on Condense, and how recently each stage produced data.">
           <div className="grid grid-4" style={{ gap: 12 }}>
-            <div><div className="tiny muted">Device → clean, median</div><div className="stat-value">{snap.latency.ingest_p50_ms ?? "–"} ms</div></div>
-            <div><div className="tiny muted">Device → clean, p95</div><div className="stat-value">{snap.latency.ingest_p95_ms ?? "–"} ms</div></div>
+            <div>
+              <div className="tiny muted">Safety alert → manager, end to end</div>
+              <div className="stat-value">{alertMs ? `${(alertMs.ms / 1000).toFixed(1)} s` : "–"}</div>
+              <div className="tiny muted">
+                {alertMs
+                  ? alertMs.type === "CRASH" ? "includes the 10 s no-movement rule" : "button press to this screen"
+                  : "Press Panic button below to measure"}
+              </div>
+            </div>
+            <div>
+              <div className="tiny muted">Device → clean record, median / p95</div>
+              <div className="stat-value">
+                {snap.latency.ingest_p50_ms != null ? `${snap.latency.ingest_p50_ms} / ${snap.latency.ingest_p95_ms} ms` : "–"}
+              </div>
+              <div className="tiny muted">{snap.latency.ingest_p50_ms != null ? "send time to clean record on Condense" : "needs device send timestamps"}</div>
+            </div>
             <div><div className="tiny muted">Samples</div><div className="stat-value">{num(snap.latency.samples)}</div></div>
             <div><div className="tiny muted">Stages live</div><div className="stat-value">{Object.values(snap.latency.freshness_s).filter((s) => s < 30).length} / {Object.keys(snap.latency.freshness_s).length}</div></div>
           </div>
@@ -114,8 +150,8 @@ export function Pipeline() {
             </label>
             <div className="actions">
               <button className="btn" onClick={() => act("Network dead zone", () => src.triggerDeadZone(vehicleId))}><Icon name="signal-off" /> Network dead zone</button>
-              <button className="btn" onClick={() => act("Panic button", () => src.triggerPanic(vehicleId))}><Icon name="bolt" /> Panic button</button>
-              <button className="btn btn-danger" onClick={() => act("Crash", () => src.triggerCrash(vehicleId))}><Icon name="alert" /> Crash</button>
+              <button className="btn" onClick={() => act("Panic button", () => src.triggerPanic(vehicleId), "PANIC")}><Icon name="bolt" /> Panic button</button>
+              <button className="btn btn-danger" onClick={() => act("Crash", () => src.triggerCrash(vehicleId), "CRASH")}><Icon name="alert" /> Crash</button>
             </div>
             <p className="note" aria-live="polite">{last ?? "The dead zone silences the vehicle for 12 s, then its buffered packets arrive as a burst."}</p>
             {selectedDead && <p className="note">{vehicleId} is in a no-signal stretch right now. Its device buffers, so anything triggered here arrives when coverage returns.</p>}
