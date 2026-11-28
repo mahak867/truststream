@@ -106,7 +106,9 @@ export function App() {
         <header className="topbar">
           <div className="topbar-meta">
             <span className="live-dot" aria-hidden />
-            <span>{src.mode === "mock" ? "Demo stream" : "Live stream"} · updated {clock(snap.now)}</span>
+            <span title={`Fleet clock ${clock(snap.now)} (the synthetic fleet can run faster than real time)`}>
+              {src.mode === "mock" ? "Demo stream" : "Live stream"} · updated {clock(Date.now())}
+            </span>
           </div>
           <div className="topbar-meta">
             <span>{snap.vehicles.length} vehicles</span>
