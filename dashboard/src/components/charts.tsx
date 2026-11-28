@@ -204,7 +204,12 @@ export function EvidenceChart({ points, mean, std, threshold, unit, signal, heig
   const x = (ts: number) => m.l + (iw * (ts - t0)) / Math.max(1, t1 - t0);
   const y = (v: number) => m.t + ih - (ih * (v - lo)) / (hi - lo);
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.ts)},${y(p.value)}`).join(" ");
-  const peakIdx = vals.reduce((best, v, i) => (Math.abs(v - mean) > Math.abs(vals[best] - mean) ? i : best), 0);
+  // The peak is the most extreme value in the direction the rule fires (braking: lowest; speed: highest).
+  // Without a rule, fall back to the largest deviation from this vehicle's normal.
+  const peakIdx = vals.reduce((best, v, i) => {
+    if (threshold != null) return (threshold < 0 ? v < vals[best] : v > vals[best]) ? i : best;
+    return Math.abs(v - mean) > Math.abs(vals[best] - mean) ? i : best;
+  }, 0);
   const fmt = (v: number) => (Math.abs(v) < 10 ? v.toFixed(2) : v.toFixed(0));
   const yt = ticks(lo, hi, 4);
 

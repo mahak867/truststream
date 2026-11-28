@@ -111,7 +111,7 @@ export function App() {
           <div className="topbar-meta">
             <span>{snap.vehicles.length} vehicles</span>
             <span>·</span>
-            <span>{open} open incidents</span>
+            <span>{open} need attention</span>
             {!presenting && (
               <button className="btn btn-primary btn-sm" onClick={() => setPresenting(true)} title="Step-by-step demo with narration (arrow keys to move)">
                 Guided demo
