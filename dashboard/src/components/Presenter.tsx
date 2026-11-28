@@ -29,7 +29,7 @@ const STEPS: Step[] = [
     title: "Built on Condense",
     route: "#/pipeline",
     focus: "top",
-    say: "Device packets enter through a custom input connector. Three custom Condense apps (Sanitize, Detect and Incident) take them from raw to clean to curated, and the MongoDB output connector feeds this app. Every topic is keyed by vehicle.",
+    say: "Device packets enter through a custom input connector. Three custom Condense apps (Sanitize, Detect and Incident) take them from raw to clean to curated, and a custom output connector serves this app over Condense's HTTPS ingress. Every topic is keyed by vehicle.",
   },
   {
     title: "Same stream, two systems",
@@ -67,7 +67,12 @@ const STEPS: Step[] = [
     route: "#/",
     focus: "top",
     say: "A panic-button press bypasses every filter and reaches the manager within seconds. Crash and panic can never be disputed down.",
-    run: async (src, snap) => src.triggerPanic(snap.vehicles[2].vehicle_id),
+    run: async (src, snap) => {
+      // a vehicle with coverage, and not the dead-zone truck, so the alert arrives within seconds
+      const dz = demoTruck(snap);
+      const v = snap.vehicles.find((x) => x.vehicle_id !== dz && !x.in_dead_zone) ?? snap.vehicles[0];
+      return src.triggerPanic(v.vehicle_id);
+    },
   },
   {
     title: "Why it matters",

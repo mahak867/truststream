@@ -28,9 +28,12 @@ export function ProofTrail({ incident }: { incident: Incident }) {
                 <span className="tiny muted tabular">{clock(h.ts)}</span>
               </div>
               <div className="mono proof-topic">
-                {h.topic} · partition {h.partition} · {h.records > 1 ? `offsets ${h.offset}–${h.offset + h.records - 1}` : `offset ${h.offset}`} ({h.records} record{h.records > 1 ? "s" : ""})
+                {h.topic}
+                {h.partition == null || h.offset == null
+                  ? " · keyed by incident_id"
+                  : ` · partition ${h.partition} · offset ${h.offset}${h.records > 1 ? ` (first of ${h.records} records)` : ""}`}
               </div>
-              <div className="tiny muted">{h.note}</div>
+              <div className="tiny muted">{h.stage === "incident" ? "Grouped and scored; served by the TrustStream API" : h.note}</div>
             </div>
           </li>
         ))}

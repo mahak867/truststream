@@ -23,7 +23,11 @@ export function Pipeline() {
   const snap = useSnapshot();
   const src = useSource();
   const c = snap.counters;
-  const [vehicleId, setVehicleId] = useState("KA01-T004");
+  // Default to a moving truck with network coverage, so demo alerts arrive immediately.
+  const [vehicleId, setVehicleId] = useState(
+    () => (snap.vehicles.find((v) => v.vehicle_type === "TRUCK" && !v.in_dead_zone && v.speed_kph > 20) ?? snap.vehicles[0])?.vehicle_id ?? "KA01-T001",
+  );
+  const selectedDead = snap.vehicles.find((v) => v.vehicle_id === vehicleId)?.in_dead_zone;
   const [last, setLast] = useState<string | null>(null);
   const rate = snap.throughput[snap.throughput.length - 1] ?? 0;
 
@@ -100,7 +104,7 @@ export function Pipeline() {
             <label className="filters tiny muted">
               Vehicle
               <select className="select" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
-                {snap.vehicles.map((v) => <option key={v.vehicle_id} value={v.vehicle_id}>{v.vehicle_id} · {v.driver_name}</option>)}
+                {snap.vehicles.map((v) => <option key={v.vehicle_id} value={v.vehicle_id}>{v.vehicle_id} · {v.driver_name}{v.in_dead_zone ? " · no signal" : ""}</option>)}
               </select>
             </label>
             <div className="actions">
@@ -109,6 +113,7 @@ export function Pipeline() {
               <button className="btn btn-danger" onClick={() => act("Crash", () => src.triggerCrash(vehicleId))}><Icon name="alert" /> Crash</button>
             </div>
             <p className="note" aria-live="polite">{last ?? "The dead zone silences the vehicle for 12 s, then its buffered packets arrive as a burst."}</p>
+            {selectedDead && <p className="note">{vehicleId} is in a no-signal stretch right now. Its device buffers, so anything triggered here arrives when coverage returns.</p>}
           </div>
         </Card>
       </div>

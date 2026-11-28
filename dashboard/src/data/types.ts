@@ -194,7 +194,7 @@ export type Decision = "CONFIRMED" | "DISMISSED";
 
 /**
  * Everything a view needs. The mock source implements it today; the live
- * source (MongoDB-backed API) implements the same interface during the build.
+ * source (the TrustStream API on Condense) implements the same interface during the build.
  */
 export interface DataSource {
   readonly mode: "mock" | "live";

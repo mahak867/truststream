@@ -1,6 +1,6 @@
 /**
  * Live data source: polls a small read API that serves the curated layer
- * (MongoDB collections written by the Condense output connector) and posts
+ * (the TrustStream API, a Condense custom output connector) and posts
  * driver disputes / manager decisions back. The API itself is built during the
  * build window; this client only fixes the contract the frontend expects.
  *

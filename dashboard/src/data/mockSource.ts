@@ -305,7 +305,7 @@ export class MockSource implements DataSource {
       { stage: "detected", app: "Detect", topic: "truststream_events_detected", partition, offset: o.detected - n, records: n,
         ts: ts - 300, note: `${n} ADAPTIVE detection${n > 1 ? "s" : ""} (${TYPE_KEY[type]})` },
       { stage: "incident", app: "Incident", topic: "truststream_incidents_ranked", partition, offset: o.incident - 1, records: 1, ts,
-        note: "Grouped, scored and sent to the MongoDB output connector" },
+        note: "Grouped, scored and served by the TrustStream API (output connector)" },
     ];
   }
 

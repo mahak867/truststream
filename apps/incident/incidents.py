@@ -85,7 +85,7 @@ class Incidents:
             {"stage": "raw", "app": "Fleet generator", "topic": raw.get("topic"), "partition": raw.get("partition"), "offset": raw.get("offset"), "records": 1, "ts": det["ts"], "note": "Buffered (H) packet, arrived after a dead zone" if det.get("late") else "Live (L) device packet"},
             {"stage": "clean", "app": "Sanitize", "topic": clean.get("topic"), "partition": clean.get("partition"), "offset": clean.get("offset"), "records": 1, "ts": det["ts"], "note": "Deduplicated, validated, GPS-cleaned"},
             {"stage": "detected", "app": "Detect", "topic": (det_src or {}).get("topic"), "partition": (det_src or {}).get("partition"), "offset": (det_src or {}).get("offset"), "records": inc["n_events"], "ts": det["ts"], "note": f"{inc['n_events']} ADAPTIVE detection(s)"},
-            {"stage": "incident", "app": "Incident", "topic": self.out_topic, "partition": None, "offset": None, "records": 1, "ts": det["ts"], "note": "Grouped, scored, sent to the MongoDB output connector"},
+            {"stage": "incident", "app": "Incident", "topic": self.out_topic, "partition": None, "offset": None, "records": 1, "ts": det["ts"], "note": "Grouped and scored; served by the TrustStream API"},
         ]
         base = BASE[typ]
         if typ == "HARSH_BRAKE" and isinstance(inc["_peak"], (int, float)) and inc["_peak"] <= -0.45:
