@@ -70,10 +70,17 @@ class LiveState:
         self._last_tp = None
         self.min_ts = None
         self.max_ts = None
+        self.ingest_lat: deque = deque(maxlen=2000)  # ms from device send to clean record written
+        self.fresh: dict[str, float] = {}           # topic -> wall time of newest message seen
 
     # ------------------------------------------------------------------ ingest
-    def on_message(self, topic: str, value: dict):
+    def on_message(self, topic: str, value: dict, broker_ts_ms: int | None = None):
         with self.lock:
+            self.fresh[topic] = time.time()
+            if broker_ts_ms and topic.endswith("clean_telemetry") and isinstance(value.get("wall_ts"), int) and not value.get("late"):
+                lat = broker_ts_ms - value["wall_ts"]
+                if 0 <= lat < 120_000:
+                    self.ingest_lat.append(lat)
             if topic.endswith("clean_telemetry"):
                 self._on_clean(value)
             elif topic.endswith("events_detected"):
@@ -234,6 +241,12 @@ class LiveState:
             "hourly": [{"hour": h, "static": v[0], "truststream": v[1]} for h, v in sorted(hourly.items())][-24:],
         }
 
+    def _latency(self, now_real):
+        lat = sorted(self.ingest_lat)
+        pick = lambda q: lat[min(len(lat) - 1, int(len(lat) * q))] if lat else None  # noqa: E731
+        return {"ingest_p50_ms": pick(0.5), "ingest_p95_ms": pick(0.95), "samples": len(lat),
+                "freshness_s": {t.replace("truststream_", ""): round(now_real - w, 1) for t, w in sorted(self.fresh.items())}}
+
     # ------------------------------------------------------------------ snapshot
     def snapshot(self) -> dict:
         with self.lock:
@@ -278,4 +291,5 @@ class LiveState:
                 "dispute_weights": self.weights,
                 "static_feed": list(self.static_feed),
                 "last_burst": s.get("last_burst"),
+                "latency": self._latency(now_real),
             }

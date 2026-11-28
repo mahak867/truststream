@@ -44,7 +44,7 @@ def consume():
                     continue
                 t, _, _, _, value = msg
                 if isinstance(value, dict):
-                    STATE.on_message(t, value)
+                    STATE.on_message(t, value, cons.last_ts_ms)
                 n += 1
                 if n % 20000 == 0:
                     log(SERVICE, "consumed", messages=n)

@@ -107,6 +107,7 @@ class Consumer:
                       "auto.offset.reset": env("AUTO_OFFSET_RESET", "latest"),
                       "enable.auto.commit": True})
         self._c.subscribe(topics)
+        self.last_ts_ms = None  # broker timestamp (ms) of the last message yielded
         log(service, "subscribed", topics=",".join(topics), group=group)
 
     def messages(self, timeout: float = 1.0):
@@ -123,4 +124,6 @@ class Consumer:
             except (ValueError, TypeError):
                 value = {"_raw": (m.value() or b"").decode(errors="replace")}
             key = m.key().decode() if m.key() else None
+            ts_type, ts_ms = m.timestamp()
+            self.last_ts_ms = ts_ms if ts_type else None
             yield m.topic(), m.partition(), m.offset(), key, value
