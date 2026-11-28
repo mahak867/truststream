@@ -1,5 +1,7 @@
 # TrustStream
 
+[![CI](https://github.com/mahak867/truststream/actions/workflows/ci.yml/badge.svg)](https://github.com/mahak867/truststream/actions/workflows/ci.yml)
+
 **Fewer telematics alerts, each one proven.** TrustStream is a real-time pipeline on [Condense](https://www.condense.io). It turns raw telemetry from Indian commercial fleets into a few ranked, evidence-backed incidents, and it measures its own accuracy while it runs.
 
 Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
@@ -11,6 +13,18 @@ Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
 | **Demo video** | _added at submission_ |
 
 ![TrustStream overview](dashboard/docs/overview.png)
+
+## In 3 minutes
+| What to look at | Where |
+|---|---|
+| **The core claim, measured:** 7.8× fewer alerts, precision 14% → 97%, recall 92% → 97% on held-out seeds | [Results](#results), or run `python3 scripts/replay_benchmark.py` |
+| **Five custom apps live on Condense:** input connector, 3 transforms and an output connector over HTTPS, chained by 8 Kafka topics | [Architecture](#architecture) and the pipeline canvas screenshot |
+| **The same live stream, two systems side by side:** each device alarm is checked against ground truth as it arrives | Dashboard → *Overview* |
+| **Evidence for every alert:** the vehicle's own baseline, the signal, and a proof trail to Kafka offsets | Dashboard → *Incidents* |
+| **Messy Indian networks handled:** dead-zone bursts up to 30 min late, retransmits, GPS jitter, malformed packets | Dashboard → *Pipeline*; tests in `tests/` |
+| **Safety always gets through:** panic and crash alerts bypass filtering and can't be dismissed | Dashboard → *Pipeline* → Panic button |
+| **Verify it yourself, live:** pipeline health, every topic's freshness, live scores, and panic-to-manager time | `python3 scripts/e2e_check.py --panic` |
+| **Engineering:** 33 automated tests, and CI runs the tests, the held-out benchmark and the dashboard build | [CI](https://github.com/mahak867/truststream/actions/workflows/ci.yml) |
 
 ## The problem
 A fleet manager with 20 trucks gets alerts from every device that crosses a fixed threshold: harsh braking at −0.35 g, any overspeed, any position outside a fence. On Indian roads most of these alerts are noise:
@@ -112,9 +126,17 @@ On the dashboard:
 6. **Guided demo:** the button in the top bar walks through the story in 9 steps. It triggers a network dead zone and a panic button on a live truck. The **Pipeline** page also has dead-zone, panic and crash buttons. Each command travels through the Condense pipeline like real device data.
 
 ## Run it yourself
-Tests and the offline benchmark need only Python 3.10+:
+The tests and the offline benchmark need only Python 3.10+, with no Kafka and no packages to install. The 33 tests cover every stage: validation, dedupe, lateness, dead-zone bursts, GPS cleaning, per-vehicle braking baselines, crash and panic rules, incident grouping, disputes, the API's routing and live scorer, and an end-to-end run on a held-out seed.
 ```bash
 python3 tests/test_pipeline.py
+```
+```bash
+python3 tests/test_components.py
+```
+
+Check the live deployment on Condense. This is read-only by default; `--panic` presses a demo panic button and times it end to end:
+```bash
+python3 scripts/e2e_check.py --panic
 ```
 ```bash
 python3 scripts/replay_benchmark.py --seeds 6 --hours 24
