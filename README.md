@@ -86,7 +86,7 @@ The pipeline as deployed in our Condense workspace:
 | `safety` | Custom **Transform**: the safety lane | `incidents_ranked`, `generator_control` | `safety_alerts` (page, escalation, acknowledgement) |
 | `api` | Custom **Output Connector**, HTTPS exposed through Condense | 6 topics | REST API for the dashboard; writes decisions and demo commands to `generator_control` |
 
-All topics are prefixed `truststream_` and run on the event's shared Kafka (SASL/SCRAM). The pipeline uses 9 topics, the event's limit.
+All topics are prefixed `truststream_` and run on the event's shared Kafka (SASL/SCRAM). The pipeline uses 9 topics (the event allows 10).
 
 Condense tooling used:
 - **Kafka Portal:** topics, consumer groups and live message inspection.
