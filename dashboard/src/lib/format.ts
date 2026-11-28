@@ -52,3 +52,8 @@ export function ago(ts: number, now: number): string {
 
 export const clock = (ts: number) =>
   new Date(ts).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+
+/** Notified incidents still open or disputed whose latest event is within the window (default 1 h of fleet time). */
+export function needsAttention<T extends { status: string; notified?: boolean; last_ts: number }>(incidents: T[], now: number, windowMs = 3_600_000): T[] {
+  return incidents.filter((i) => (i.status === "OPEN" || i.status === "DISPUTED") && i.notified && i.last_ts >= now - windowMs);
+}

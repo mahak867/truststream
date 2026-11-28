@@ -6,7 +6,7 @@ import { useSnapshot } from "../data";
 import { HIGHWAY } from "../data/geo";
 import type { Incident, Vehicle, Zone } from "../data/types";
 import { Icon } from "../components/ui";
-import { TYPE_LABEL, ago } from "../lib/format";
+import { TYPE_LABEL, ago, needsAttention } from "../lib/format";
 
 type VState = "alert" | "dead" | "idle" | "moving";
 
@@ -65,11 +65,11 @@ export function FleetMap() {
     const attr = document.documentElement.dataset.theme;
     return attr ? attr === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
   }, [snap.now]);
-  const open = snap.incidents.filter((i) => i.status === "OPEN" || i.status === "DISPUTED");
+  // Only incidents from the last 15 min of fleet time colour a truck red; older ones stay in the Incidents list.
+  const open = needsAttention(snap.incidents, snap.now, 15 * 60_000);
   const selected = snap.vehicles.find((v) => v.vehicle_id === selectedId);
-  const tiles = dark
-    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-    : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+  // OpenStreetMap standard tiles need no key; dark mode inverts them in CSS (.tiles-dark).
+  const tiles = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
   return (
     <>
@@ -92,9 +92,11 @@ export function FleetMap() {
         <div className="map">
           <MapContainer center={[12.85, 78.9]} zoom={8} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
             <TileLayer
-              key={tiles}
+              key={dark ? "dark" : "light"}
               url={tiles}
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+              className={dark ? "tiles-dark" : undefined}
+              maxZoom={19}
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             />
             <Polyline positions={HIGHWAY} pathOptions={{ color: "#8a8a8a", weight: 3, opacity: 0.6 }} />
             {snap.zones.map((z) => (

@@ -4,7 +4,7 @@ import type { SeedResult } from "../data/types";
 import { LiveFeed } from "../components/LiveFeed";
 import { Fragment } from "react";
 import { Card, Icon, SeverityBadge, StatTile } from "../components/ui";
-import { TYPE_LABEL, ago, compact, num, pct } from "../lib/format";
+import { TYPE_LABEL, ago, compact, num, pct, needsAttention } from "../lib/format";
 
 export function Overview() {
   const snap = useSnapshot();
@@ -95,7 +95,7 @@ export function Overview() {
 
       <div className="grid grid-4">
         <StatTile icon="truck" label="Vehicles reporting" value={`${snap.vehicles.length - inDeadZone} / ${snap.vehicles.length}`} foot={inDeadZone ? `${inDeadZone} in a network dead zone, buffering` : "All online"} />
-        <StatTile icon="inbox" label="Open incidents" value={num(snap.counters.incidents_open)} foot="Open or disputed" />
+        <StatTile icon="inbox" label="Needs attention" value={num(needsAttention(snap.incidents, snap.now).length)} foot="Notified, open, last hour" />
         <StatTile icon="pipeline" label="Packets processed" value={compact(snap.counters.packets_in)} foot={`${compact(snap.counters.dupes_dropped)} duplicates dropped`} />
         <StatTile icon="signal-off" label="Buffered packets recovered" value={compact(snap.counters.history_accepted)} foot={`${num(snap.counters.dead_zones)} dead zones crossed`} />
       </div>

@@ -274,6 +274,7 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 .flow-arrow { display: grid; place-items: center; min-width: 26px; color: var(--text-tertiary); }
 
 /* ---------- map ---------- */
+.tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6); }
 .map { height: calc(100vh - 230px); min-height: 460px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
 .leaflet-container { background: var(--surface-2); font-family: var(--font); }
 .vehicle-icon { display: grid; place-items: center; }

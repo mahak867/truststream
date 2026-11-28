@@ -112,7 +112,7 @@ export function HowItWorks() {
           <li>The pipeline, generator, Condense applications and read API were written inside the 48-hour build window.</li>
           <li>This dashboard frontend was prepared before the window with mock data, which the rules allow when disclosed.</li>
           <li>AI tools: Claude (planning, code and writing help) and Condense's Vapr assistant (platform questions). The team reviewed and tested everything submitted.</li>
-          <li>Open-source libraries: React, Vite, Leaflet and React-Leaflet. Map tiles © OpenStreetMap contributors and © CARTO.</li>
+          <li>Open-source libraries: React, Vite, Leaflet and React-Leaflet. Map tiles © OpenStreetMap contributors.</li>
         </ul>
       </Card>
     </>

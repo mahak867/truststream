@@ -1,3 +1,4 @@
+import { needsAttention } from "./lib/format";
 import { useEffect, useState } from "react";
 import { useSnapshot, useSource } from "./data";
 import { Icon } from "./components/ui";
@@ -64,7 +65,7 @@ export function App() {
   const src = useSource();
   const [theme, setTheme] = useTheme();
   const [presenting, setPresenting] = useState(() => new URLSearchParams(window.location.search).has("present"));
-  const open = snap.counters.incidents_open;
+  const open = needsAttention(snap.incidents, snap.now).length;
 
   return (
     <div className="shell">
