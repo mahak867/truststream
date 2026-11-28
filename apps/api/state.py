@@ -61,6 +61,8 @@ class LiveState:
         self.status: dict[str, tuple[str, str | None]] = {}  # id -> (status, dispute_reason)
         self.weights: dict[str, float] = {}
         self.truths: list[dict] = []
+        self.truth_idx: dict[str, list[dict]] = {}  # vehicle_id -> its truth events
+        self._snap_cache = (0.0, None)
         self.static_alerts: deque = deque(maxlen=5000)
         self.static_feed: deque = deque(maxlen=40)
         self.adaptive_count = 0
@@ -89,6 +91,7 @@ class LiveState:
                 self._on_incident(value)
             elif topic.endswith("truth_events"):
                 self.truths.append(value)
+                self.truth_idx.setdefault(value.get("vehicle_id"), []).append(value)
             elif topic.endswith("dead_letter"):
                 p = value.get("packet") or {}
                 self.dead_letters.appendleft({"ts": p.get("sent_ts") or int(time.time() * 1000),
@@ -124,8 +127,8 @@ class LiveState:
                  ignition=r.get("ignition", True), last_ts=ts or 0)
 
     def _truth_for(self, vid, typ, ts, real=True):
-        for t in self.truths:
-            if t["vehicle_id"] == vid and t["start_ts"] <= ts <= t["end_ts"] + MATCH_GRACE_MS:
+        for t in self.truth_idx.get(vid, ()):
+            if t["start_ts"] <= ts <= t["end_ts"] + MATCH_GRACE_MS:
                 if real and not t["is_hard_negative"] and t["type"] == typ:
                     return t
                 if not real and t["is_hard_negative"]:
@@ -179,11 +182,16 @@ class LiveState:
             days = (self.max_ts - self.min_ts) / 86_400_000
         nveh = max(1, len(self.vehicles))
 
+        by_key: dict[tuple, list[int]] = {}
+        for i, t in enumerate(real):
+            by_key.setdefault((t["vehicle_id"], t["type"]), []).append(i)
+
         def score(alerts):
             used, tp, ttd = set(), 0, []
             for vid, typ, ts in alerts:
-                for i, t in enumerate(real):
-                    if t["vehicle_id"] == vid and t["type"] == typ and t["start_ts"] <= ts <= t["end_ts"] + MATCH_GRACE_MS:
+                for i in by_key.get((vid, typ), ()):
+                    t = real[i]
+                    if t["start_ts"] <= ts <= t["end_ts"] + MATCH_GRACE_MS:
                         tp += 1
                         if i not in used:
                             ttd.append(max(0, ts - t["start_ts"]) / 1000)
@@ -208,8 +216,9 @@ class LiveState:
         for i in self.incidents.values():
             hit = False
             for ts in i.get("event_ts") or [i["first_ts"]]:
-                for k, t in enumerate(real):
-                    if k not in used and t["vehicle_id"] == i["vehicle_id"] and t["type"] == i["type"] and t["start_ts"] <= ts <= t["end_ts"] + MATCH_GRACE_MS:
+                for k in by_key.get((i["vehicle_id"], i["type"]), ()):
+                    t = real[k]
+                    if k not in used and t["start_ts"] <= ts <= t["end_ts"] + MATCH_GRACE_MS:
                         used.add(k)
                         ttd.append(max(0, ts - t["start_ts"]) / 1000)
                         hit = True
@@ -249,6 +258,15 @@ class LiveState:
 
     # ------------------------------------------------------------------ snapshot
     def snapshot(self) -> dict:
+        """Cached for 2 s: the dashboard polls every 2 s, and scoring is the expensive part."""
+        now = time.time()
+        if self._snap_cache[1] is not None and now - self._snap_cache[0] < 2.0:
+            return self._snap_cache[1]
+        snap = self._build_snapshot()
+        self._snap_cache = (now, snap)
+        return snap
+
+    def _build_snapshot(self) -> dict:
         with self.lock:
             now_real = time.time()
             vehicles = []
@@ -271,9 +289,12 @@ class LiveState:
             bench = self._benchmark()
             horizon = (self.max_ts or 0) - 2 * MATCH_GRACE_MS
             notified = [i for i in self.incidents.values() if i.get("notified")]
+            inc_by_key: dict[tuple, list[int]] = {}
+            for n in self.incidents.values():
+                inc_by_key.setdefault((n["vehicle_id"], n["type"]), []).extend(n.get("event_ts") or [n["first_ts"]])
             missed = sum(1 for t in self.truths if not t["is_hard_negative"] and t["type"] in REAL_TYPES and t["end_ts"] <= horizon
-                         and not any(n["vehicle_id"] == t["vehicle_id"] and n["type"] == t["type"]
-                                     and t["start_ts"] <= n["first_ts"] <= t["end_ts"] + MATCH_GRACE_MS for n in notified))
+                         and not any(t["start_ts"] <= ts <= t["end_ts"] + MATCH_GRACE_MS
+                                     for ts in inc_by_key.get((t["vehicle_id"], t["type"]), ())))
             return {
                 "now": self.max_ts or int(now_real * 1000),
                 "vehicles": vehicles,
