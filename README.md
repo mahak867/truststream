@@ -18,13 +18,13 @@ Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
 | What to look at | Where |
 |---|---|
 | **The core claim, measured:** 7.8× fewer alerts, precision 14% → 97%, recall 92% → 97% on held-out seeds | [Results](#results), or run `python3 scripts/replay_benchmark.py` |
-| **Five custom apps live on Condense:** input connector, 3 transforms and an output connector over HTTPS, chained by 8 Kafka topics | [Architecture](#architecture) and the pipeline canvas screenshot |
+| **Six custom apps live on Condense:** input connector, 4 transforms and an output connector over HTTPS, chained by 9 Kafka topics | [Architecture](#architecture) and the pipeline canvas screenshot |
 | **The same live stream, two systems side by side:** each device alarm is checked against ground truth as it arrives | Dashboard → *Overview* |
 | **Evidence for every alert:** the vehicle's own baseline, the signal, and a proof trail to Kafka offsets | Dashboard → *Incidents* |
 | **Messy Indian networks handled:** dead-zone bursts up to 30 min late, retransmits, GPS jitter, malformed packets | Dashboard → *Pipeline*; tests in `tests/` |
-| **Safety always gets through:** panic and crash alerts bypass filtering and can't be dismissed | Dashboard → *Pipeline* → Panic button |
+| **Safety always gets through:** panic and crash alerts bypass filtering and can't be dismissed. A safety lane pages the manager and escalates to an emergency contact (call 112) if nobody acknowledges within 2 minutes | Dashboard → *Pipeline* → Panic button |
 | **Verify it yourself, live:** pipeline health, every topic's freshness, live scores, and panic-to-manager time | `python3 scripts/e2e_check.py --panic` |
-| **Engineering:** 38 automated tests, and CI runs the tests, the held-out benchmark and the dashboard build | [CI](https://github.com/mahak867/truststream/actions/workflows/ci.yml) |
+| **Engineering:** 42 automated tests, and CI runs the tests, the held-out benchmark and the dashboard build | [CI](https://github.com/mahak867/truststream/actions/workflows/ci.yml) |
 
 ## The problem
 A fleet manager with 20 trucks gets alerts from every device that crosses a fixed threshold: harsh braking at −0.35 g, any overspeed, any position outside a fence. On Indian roads most of these alerts are noise:
@@ -83,9 +83,10 @@ The pipeline as deployed in our Condense workspace:
 | `sanitize` | Custom **Transform** | `raw_telemetry` | `clean_telemetry`, `dead_letter`, `pipeline_stats` |
 | `detect` | Custom **Transform** | `clean_telemetry` | `events_detected` (static and adaptive, side by side) |
 | `incident` | Custom **Transform** | `events_detected`, `generator_control` | `incidents_ranked` |
+| `safety` | Custom **Transform**: the safety lane | `incidents_ranked`, `generator_control` | `safety_alerts` (page, escalation, acknowledgement) |
 | `api` | Custom **Output Connector**, HTTPS exposed through Condense | 6 topics | REST API for the dashboard; writes decisions and demo commands to `generator_control` |
 
-All topics are prefixed `truststream_` and run on the event's shared Kafka (SASL/SCRAM). The pipeline uses 8 topics.
+All topics are prefixed `truststream_` and run on the event's shared Kafka (SASL/SCRAM). The pipeline uses 9 topics, the event's limit.
 
 Condense tooling used:
 - **Kafka Portal:** topics, consumer groups and live message inspection.
@@ -120,6 +121,12 @@ Condense tooling used:
 - Notifies only at a score of 50 or more.
 - Attaches a proof trail back to the Kafka topic, partition and offset of every source packet.
 
+**Safety lane**
+- Every crash or panic incident pages the fleet manager immediately, with a map link.
+- If nobody acknowledges within 2 minutes, it escalates to the emergency contact and nearest response team, with the location and a prompt to call 112. After a crash, the first hour decides survival.
+- Confirming the incident on the dashboard is the acknowledgement. It stops escalation and records the response time.
+- Timers run on wall-clock time, because people respond in real time.
+
 **Disputes**
 - A driver can dispute an incident and a manager decides.
 - Each dismissal lowers that vehicle-and-type weight by 0.15, down to a floor of 0.5.
@@ -146,7 +153,7 @@ On the dashboard:
 6. **Guided demo:** the button in the top bar walks through the story in 9 steps. It triggers a network dead zone and a panic button on a live truck. The **Pipeline** page also has dead-zone, panic and crash buttons. Each command travels through the Condense pipeline like real device data.
 
 ## Run it yourself
-The tests and the offline benchmark need only Python 3.10+, with no Kafka and no packages to install. The 38 tests cover every stage: validation, dedupe, lateness, dead-zone bursts, GPS cleaning, per-vehicle braking baselines, crash and panic rules, incident grouping, disputes, the API's routing and live scorer, and an end-to-end run on a held-out seed.
+The tests and the offline benchmark need only Python 3.10+, with no Kafka and no packages to install. The 42 tests cover every stage, including the safety lane: validation, dedupe, lateness, dead-zone bursts, GPS cleaning, per-vehicle braking baselines, crash and panic rules, incident grouping, disputes, the API's routing and live scorer, and an end-to-end run on a held-out seed.
 ```bash
 python3 tests/test_pipeline.py
 ```
@@ -176,6 +183,7 @@ Condense builds each application from the root of a branch, so `scripts/sync-app
 | `app/sanitize` | Sanitize | Custom Transform |
 | `app/detect` | Detect | Custom Transform |
 | `app/incident` | Incident | Custom Transform |
+| `app/safety` | Safety dispatch | Custom Transform |
 | `app/api` | API and live benchmark | Custom Output Connector, "Expose HTTPs Server" on |
 
 Each service is configured only through environment variables, set in Condense. **No secrets are stored in this repo.**

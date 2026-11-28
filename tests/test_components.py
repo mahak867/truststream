@@ -7,7 +7,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-for p in ("generator", "apps/sanitize", "apps/detect", "apps/incident", "apps/api"):
+for p in ("generator", "apps/sanitize", "apps/detect", "apps/incident", "apps/api", "apps/safety"):
     sys.path.insert(0, os.path.join(ROOT, p))
 os.environ.setdefault("DRY_RUN", "1")
 
@@ -16,6 +16,7 @@ from sanitizer import Sanitizer  # noqa: E402
 from detector import Detector  # noqa: E402
 from incidents import Incidents  # noqa: E402
 from state import LiveState  # noqa: E402
+from dispatch import Dispatch  # noqa: E402
 
 T0 = 1_800_000_000_000
 
@@ -347,6 +348,64 @@ def test_api_scores_only_the_new_run_after_a_restart():
     assert len(st.truths) == 1 and len(st.static_alerts) == 1
     s, t = snap["benchmark"]["scores"]
     assert s["precision"] == 1.0 and t["precision"] == 1.0 and "1.0 simulated hours" in snap["benchmark"]["seeds"]
+
+
+# ---------------------------------------------------------------- safety dispatch
+def _safety_inc(iid="INC-1", typ="PANIC", notified=True, **kw):
+    inc = {"incident_id": iid, "vehicle_id": "KA01-T004", "type": typ, "notified": notified, "severity_score": 100,
+           "first_ts": T0, "location": {"lat": 12.91, "lon": 77.62}}
+    inc.update(kw)
+    return inc
+
+
+def test_safety_pages_once_per_crash_or_panic_only():
+    d = Dispatch("s")
+    page = d.on_incident(_safety_inc(), 0)
+    assert len(page) == 1 and page[0][2]["kind"] == "page" and page[0][2]["level"] == 1
+    assert page[0][2]["maps_url"] == "https://maps.google.com/?q=12.91000,77.62000"
+    assert d.on_incident(_safety_inc(), 1) == []  # re-emitted updates do not page twice
+    assert d.on_incident(_safety_inc("INC-2", typ="HARSH_BRAKE"), 2) == []
+    assert d.on_incident(_safety_inc("INC-3", notified=False), 3) == []
+    assert d.on_incident({"kind": "dispute_weights", "weights": {}}, 4) == []
+
+
+def test_safety_escalates_without_acknowledgement():
+    d = Dispatch("s", ack_timeout_s=120)
+    d.on_incident(_safety_inc(typ="CRASH"), 1000)
+    assert d.tick(1119) == []
+    esc = d.tick(1120)
+    assert len(esc) == 1 and esc[0][2]["kind"] == "escalate" and "Call 112" in esc[0][2]["message"]
+    assert d.tick(1300) == []  # escalates once
+    ack = d.on_control({"incident_id": "INC-1", "decision": "CONFIRMED"}, 1330)[0][2]
+    assert ack["kind"] == "ack" and ack["escalated"] is True and ack["response_s"] == 330
+
+
+def test_safety_acknowledgement_stops_escalation():
+    d = Dispatch("s", ack_timeout_s=120)
+    d.on_incident(_safety_inc(), 0)
+    ack = d.on_control({"incident_id": "INC-1", "vehicle_id": "KA01-T004", "type": "PANIC", "decision": "CONFIRMED"}, 42)
+    assert ack[0][2]["response_s"] == 42 and ack[0][2]["escalated"] is False
+    assert d.tick(500) == []
+    assert d.on_control({"action": "panic", "vehicle_id": "KA01-T004"}, 501) == []  # demo command, not a decision
+    assert d.counts == {"paged": 1, "escalated": 0, "acknowledged": 1}
+
+
+def test_safety_end_to_end_from_panic_button_to_page():
+    f, s, dt, inc, sd = Fleet(seed=6), Sanitizer("c", "d"), Detector("e"), Incidents("i"), Dispatch("s")
+    for _ in range(120):
+        f.step()
+    v = next(v for v in f.vehicles if not v.in_dead and not any(in_box(*v.path.at(v.dist)[:2], b) for b in DEAD_ZONES))
+    f.force(v.vehicle_id, "panic")
+    pages = []
+    for _ in range(3):
+        packets, _ = f.step()
+        for _, p in packets:
+            for t, _, c in s.process(p):
+                if t == "c":
+                    for _, _, x in dt.process(c):
+                        for _, _, i in inc.on_detection(x):
+                            pages += [r[2] for r in sd.on_incident(i, 0) if r[2]["vehicle_id"] == v.vehicle_id]
+    assert len(pages) == 1 and pages[0]["type"] == "PANIC" and pages[0]["maps_url"]
 
 
 if __name__ == "__main__":

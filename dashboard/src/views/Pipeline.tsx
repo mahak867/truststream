@@ -58,6 +58,11 @@ export function Pipeline() {
             </Fragment>
           ))}
         </div>
+        <p className="note" style={{ marginTop: 12 }}>
+          Safety lane: a fourth custom app, <strong>Safety dispatch</strong>, reads crash and panic incidents. It pages the fleet manager at once,
+          escalates to an emergency contact if nobody acknowledges within 2 minutes, and writes everything to <span className="mono">truststream_safety_alerts</span>.
+          Confirming the incident here is the acknowledgement.
+        </p>
       </Card>
 
       <div className="grid grid-4">

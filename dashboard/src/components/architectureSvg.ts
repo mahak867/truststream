@@ -14,7 +14,7 @@ const box = (x: number, y: number, w: number, h: number, title: string, sub: str
 const label = (x: number, y: number, text: string, anchor = "middle") =>
   `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="currentColor" opacity="0.85">${text}</text>`;
 
-export const ARCHITECTURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 470" role="img" aria-label="TrustStream architecture: a custom generator connector feeds raw device packets into Condense, where three custom transforms (Sanitize, Detect, Incident) turn them into clean, curated incidents with lineage. A custom output connector, the TrustStream API, serves them over Condense's HTTPS ingress and scores every alert live against the generator's truth topic. The dashboard reads the API every 2 seconds; manager decisions and demo commands flow back through a control topic." font-family="system-ui, -apple-system, Segoe UI, sans-serif" style="color: currentColor">
+export const ARCHITECTURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 470" role="img" aria-label="TrustStream architecture: a custom generator connector feeds raw device packets into Condense, where three custom transforms (Sanitize, Detect, Incident) turn them into clean, curated incidents with lineage. A fourth custom transform, Safety dispatch, pages the fleet manager for every crash or panic, escalates to an emergency contact if nobody acknowledges within 2 minutes, and records the response time. A custom output connector, the TrustStream API, serves them over Condense's HTTPS ingress and scores every alert live against the generator's truth topic. The dashboard reads the API every 2 seconds; manager decisions and demo commands flow back through a control topic." font-family="system-ui, -apple-system, Segoe UI, sans-serif" style="color: currentColor">
   <defs>
     <marker id="ts-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
@@ -50,6 +50,14 @@ export const ARCHITECTURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox
   ${label(373, 237, "rejects + reason", "start")}
   <rect x="305" y="258" width="120" height="32" rx="16" fill="none" stroke="currentColor"/>
   <text x="365" y="278" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="currentColor">dead_letter</text>
+
+  <!-- safety lane: crash and panic incidents are paged, escalated after 2 min, acknowledged by a manager decision -->
+  ${box(560, 226, 150, 60, "Safety dispatch", "page · escalate · ack", true)}
+  <polyline points="850,210 850,256 714,256" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
+  ${label(782, 248, "crash · panic")}
+  <line x1="560" y1="256" x2="549" y2="256" stroke="currentColor" stroke-width="1.5" marker-end="url(#ts-arrow)"/>
+  <rect x="438" y="242" width="108" height="28" rx="14" fill="none" stroke="currentColor"/>
+  <text x="492" y="260" text-anchor="middle" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="currentColor">safety_alerts</text>
 
   <!-- control topic: decisions -> Incident weights, demo commands -> generator -->
   <rect x="845" y="258" width="120" height="32" rx="16" fill="none" stroke="${ACCENT}"/>
