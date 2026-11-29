@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSnapshot } from "../data";
 import { EvidenceCard } from "../components/EvidenceCard";
 import { Card, Icon, SeverityBadge, StatusPill } from "../components/ui";
@@ -13,7 +13,12 @@ export function Driver() {
   const snap = useSnapshot();
   // Default to a driver who has something to act on: an open, disputable, notified incident.
   const actionable = snap.incidents.find((i) => i.status === "OPEN" && i.notified && i.type !== "CRASH" && i.type !== "PANIC");
-  const [vehicleId, setVehicleId] = useState(actionable?.vehicle_id ?? snap.vehicles[0]?.vehicle_id);
+  // The default is worked out on every render, so it still appears when the first snapshot arrives after the page opens.
+  const [picked, setVehicleId] = useState<string | undefined>();
+  const vehicleId = picked ?? actionable?.vehicle_id ?? snap.vehicles[0]?.vehicle_id;
+  useEffect(() => {
+    if (!picked && vehicleId) setVehicleId(vehicleId); // pin the default once data has arrived
+  }, [picked, vehicleId]);
   const v = snap.vehicles.find((x) => x.vehicle_id === vehicleId);
   const mine = snap.incidents.filter((i) => i.vehicle_id === vehicleId && i.notified).sort((a, b) => b.last_ts - a.last_ts);
   const [selectedId, setSelectedId] = useState<string | undefined>();

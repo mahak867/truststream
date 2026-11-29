@@ -24,9 +24,13 @@ export function Pipeline() {
   const src = useSource();
   const c = snap.counters;
   // Default to a moving truck with network coverage, so demo alerts arrive immediately.
-  const [vehicleId, setVehicleId] = useState(
-    () => (snap.vehicles.find((v) => v.vehicle_type === "TRUCK" && !v.in_dead_zone && v.speed_kph > 20) ?? snap.vehicles[0])?.vehicle_id ?? "KA01-T001",
-  );
+  const [picked, setVehicleId] = useState<string | undefined>();
+  const vehicleId = picked
+    ?? (snap.vehicles.find((v) => v.vehicle_type === "TRUCK" && !v.in_dead_zone && v.speed_kph > 20) ?? snap.vehicles[0])?.vehicle_id
+    ?? "KA01-T001";
+  useEffect(() => {
+    if (!picked && snap.vehicles.length) setVehicleId(vehicleId); // pin the default once data has arrived
+  }, [picked, snap.vehicles.length, vehicleId]);
   const selectedDead = snap.vehicles.find((v) => v.vehicle_id === vehicleId)?.in_dead_zone;
   const [last, setLast] = useState<string | null>(null);
   const rate = snap.throughput[snap.throughput.length - 1] ?? 0;
