@@ -20,7 +20,7 @@ Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
 | **The core claim, measured:** 7.8× fewer alerts, precision 14% → 97%, recall 92% → 97% on held-out seeds | [Results](#results), or run `python3 scripts/replay_benchmark.py` |
 | **Six custom apps live on Condense:** input connector, 4 transforms and an output connector over HTTPS, chained by 9 Kafka topics | [Architecture](#architecture) and the pipeline canvas screenshot |
 | **The same live stream, two systems side by side:** each device alarm is checked against ground truth as it arrives | Dashboard → *Overview* |
-| **Evidence for every alert:** the vehicle's own baseline, the signal, and a proof trail to Kafka offsets | Dashboard → *Incidents* |
+| **Evidence for every alert:** the vehicle's own baseline, the signal, and a proof trail to Kafka offsets. One click exports a printable **evidence pack** for an insurer, a claim or a dispute, with a SHA-256 fingerprint so any copy can be checked | Dashboard → *Incidents* → Evidence pack |
 | **Messy Indian networks handled:** dead-zone bursts up to 30 min late, retransmits, GPS jitter, malformed packets | Dashboard → *Pipeline*; tests in `tests/` |
 | **Safety always gets through:** panic and crash alerts bypass filtering and can't be dismissed. A safety lane pages the manager and escalates to an emergency contact (call 112) if nobody acknowledges within 2 minutes | Dashboard → *Pipeline* → Panic button |
 | **Verify it yourself, live:** pipeline health, every topic's freshness, live scores, and panic-to-manager time | `python3 scripts/e2e_check.py --panic` |
@@ -121,6 +121,16 @@ Condense tooling used:
 - Scores severity from the event type, repetition and how far the value exceeds the threshold.
 - Notifies only at a score of 50 or more.
 - Attaches a proof trail back to the Kafka topic, partition and offset of every source packet.
+
+**Evidence pack.** Every incident exports a printable report from the dashboard. It contains:
+- the summary and the "why" sentence
+- the signal chart with the vehicle's own normal range
+- the raw readings
+- the proof trail to Kafka offsets
+- the dispute status
+- a SHA-256 fingerprint of the incident record
+
+It is built for the people who need proof after the fact: insurers, claims handlers, and a driver disputing an alert.
 
 **Safety lane**
 - Every crash or panic incident pages the fleet manager immediately, with a map link.

@@ -5,7 +5,7 @@ import { BAND_LABEL, STATUS_LABEL, band } from "../lib/format";
 /* ---------- icons (inline, 16px, currentColor) ---------- */
 type IconName =
   | "overview" | "inbox" | "map" | "driver" | "pipeline" | "sun" | "moon" | "alert"
-  | "check" | "x" | "flag" | "clock" | "signal-off" | "info" | "arrow" | "bolt" | "truck" | "bus";
+  | "check" | "x" | "flag" | "clock" | "signal-off" | "info" | "arrow" | "bolt" | "truck" | "bus" | "download";
 
 const PATHS: Record<IconName, ReactNode> = {
   overview: <><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" /></>,
@@ -17,6 +17,7 @@ const PATHS: Record<IconName, ReactNode> = {
   moon: <path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" />,
   alert: <><path d="M8 2 14.5 13.5h-13z" /><path d="M8 6.5v3M8 11.5v.01" /></>,
   check: <path d="m3 8.5 3 3 7-7" />,
+  download: <><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7" /><path d="M2.5 13.5h11" /></>,
   x: <path d="m4 4 8 8M12 4l-8 8" />,
   flag: <><path d="M3.5 14V2.5" /><path d="M3.5 3h8l-1.5 3 1.5 3h-8" /></>,
   clock: <><circle cx="8" cy="8" r="6" /><path d="M8 4.5V8l2.5 1.5" /></>,

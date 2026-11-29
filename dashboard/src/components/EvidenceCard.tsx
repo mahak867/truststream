@@ -4,6 +4,7 @@ import type { Incident } from "../data/types";
 import { TYPE_LABEL, ago, clock } from "../lib/format";
 import { EvidenceChart } from "./charts";
 import { ProofTrail } from "./ProofTrail";
+import { openEvidencePack } from "./evidencePack";
 import { Icon, LatePill, SeverityBadge, StatusPill } from "./ui";
 
 type Role = "manager" | "driver";
@@ -49,6 +50,10 @@ export function EvidenceCard({ incident, role }: { incident: Incident; role: Rol
             {incident.vehicle_id} · {v?.driver_name ?? "Unknown driver"} · {v?.route} · {clock(incident.last_ts)} ({ago(incident.last_ts, snap.now)}) · <span className="mono">{incident.incident_id}</span>
           </p>
         </div>
+        <button className="btn btn-sm" onClick={() => void openEvidencePack(incident, v, weight)}
+          title="Printable report for an insurer, a claim or a dispute, with a tamper-evident fingerprint">
+          <Icon name="download" size={14} /> Evidence pack
+        </button>
       </div>
 
       <div className="card-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
