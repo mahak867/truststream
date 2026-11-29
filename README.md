@@ -51,12 +51,14 @@ That is **7.8× fewer alerts**, and **97 of every 100 alerts are real** instead 
 
 The p95 time to detect is about 5 minutes. That comes entirely from long-idle events, which by definition need 5 minutes of idling before they are true. Harsh braking, crashes and panic alerts are detected within about 2 s.
 
-**Live on Condense.** The API scores the live stream against the generator's truth topic as it runs. Here is a snapshot from `scripts/e2e_check.py` on 28 Nov 2026: 2.7 simulated hours, 54 real events and 150 hard negatives. It is a smaller sample than the held-out table, so the numbers are noisier.
+**Live on Condense.** The API scores the live stream against the generator's truth topic as it runs, over a rolling 24 simulated hours. Here is the final snapshot from `scripts/e2e_check.py` on 29 Nov 2026: 389 real events and 1,508 hard negatives, after more than 20 million packets.
 
-| Live pipeline | Alerts / vehicle-day | Precision | Recall |
+| Live pipeline (rolling 24 simulated hours) | Alerts / vehicle-day | Precision | Recall |
 |---|---|---|---|
-| Static device thresholds | 215.7 | 10% | 91% |
-| **TrustStream** | **23.4** | **98%** | **100%** |
+| Static device thresholds | 183.2 | 10% | 91% |
+| **TrustStream** | **18.3** | **98%** | **98%** |
+
+That is **10× fewer alerts**, and 98 of every 100 are real instead of 10.
 
 Other live measurements:
 - A demo **panic button press reached the manager's screen in 1.6 s**, end to end through Condense. That is the dashboard's own timer on the *Pipeline* page; `e2e_check.py` measured 2.5 s, including the API's 2 s snapshot cache.
