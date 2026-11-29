@@ -15,6 +15,9 @@ from collections import deque
 REAL_TYPES = {"HARSH_BRAKE", "OVERSPEED_ZONE", "LONG_IDLE", "CRASH", "PANIC", "GEOFENCE_EXIT"}
 MATCH_GRACE_MS = 60_000
 SESSION_RESET_MS = 60 * 60_000  # live data jumping back > 1 h means the generator restarted: score the new run only
+# The live benchmark and the API's memory cover a rolling window of fleet time, so a run of any length
+# scores both detectors over the same period and the API's CPU and memory stay flat.
+WINDOW_MS = 24 * 3_600_000
 HARD_NEG_CAUSE = {
     "FIRM_BRAKER": "Firm but normal city-bus braking",
     "GPS_JITTER": "GPS jitter while parked",
@@ -64,7 +67,7 @@ class LiveState:
         self.truths: list[dict] = []
         self.truth_idx: dict[str, list[dict]] = {}  # vehicle_id -> its truth events
         self._snap_cache = (0.0, None)
-        self.static_alerts: deque = deque(maxlen=5000)
+        self.static_alerts: deque = deque(maxlen=50_000)  # far more than 24 h of static alarms
         self.static_feed: deque = deque(maxlen=40)
         self.adaptive_count = 0
         self.dead_letters: deque = deque(maxlen=25)
@@ -74,6 +77,7 @@ class LiveState:
         self.min_ts = None
         self.max_ts = None
         self.runs = 1
+        self._pruned_at = 0.0
         self.ingest_lat: deque = deque(maxlen=2000)  # ms from device send to clean record written
         self.fresh: dict[str, float] = {}           # topic -> wall time of newest message seen
 
@@ -193,11 +197,31 @@ class LiveState:
             return self.incidents.get(incident_id)
 
     # ------------------------------------------------------------------ benchmark
+    def _window_start(self):
+        if self.min_ts is None or self.max_ts is None:
+            return None
+        return max(self.min_ts, self.max_ts - WINDOW_MS)
+
+    def _prune(self, now_real: float):
+        """Forget everything older than the rolling window (at most every 30 s)."""
+        start = self._window_start()
+        if start is None or start <= self.min_ts or now_real - self._pruned_at < 30:
+            return
+        self._pruned_at = now_real
+        self.truths = [t for t in self.truths if t["end_ts"] + MATCH_GRACE_MS >= start]
+        self.truth_idx = {}
+        for t in self.truths:
+            self.truth_idx.setdefault(t.get("vehicle_id"), []).append(t)
+        self.static_alerts = deque((a for a in self.static_alerts if a[2] >= start), maxlen=self.static_alerts.maxlen)
+        self.incidents = {k: i for k, i in self.incidents.items() if i.get("last_ts", 0) >= start}
+        self.status = {k: v for k, v in self.status.items() if k in self.incidents}
+
     def _benchmark(self):
-        real = [t for t in self.truths if not t["is_hard_negative"] and t["type"] in REAL_TYPES]
+        start = self._window_start()
+        real = [t for t in self.truths if not t["is_hard_negative"] and t["type"] in REAL_TYPES and t["start_ts"] >= (start or 0)]
         days = 0.0
-        if self.min_ts and self.max_ts and self.max_ts > self.min_ts:
-            days = (self.max_ts - self.min_ts) / 86_400_000
+        if start is not None and self.max_ts > start:
+            days = (self.max_ts - start) / 86_400_000
         nveh = max(1, len(self.vehicles))
 
         by_key: dict[tuple, list[int]] = {}
@@ -227,11 +251,12 @@ class LiveState:
                     "med": round(med), "p95": round(p95)}
 
         # every incident lands in the manager's inbox (notified ones also push); compare those with every static alarm
-        incs = [(i["vehicle_id"], i["type"], i["first_ts"]) for i in self.incidents.values()]
-        s = score(list(self.static_alerts))
+        incs = [(i["vehicle_id"], i["type"], i["first_ts"]) for i in self.incidents.values() if i["first_ts"] >= (start or 0)]
+        s = score([a for a in self.static_alerts if a[2] >= (start or 0)])
         # an incident that groups several events covers each of them, but counts as one alert
         used, tp, ttd = set(), 0, []
-        for i in self.incidents.values():
+        in_window = [i for i in self.incidents.values() if i["first_ts"] >= (start or 0)]
+        for i in in_window:
             hit = False
             for ts in i.get("event_ts") or [i["first_ts"]]:
                 for k in by_key.get((i["vehicle_id"], i["type"]), ()):
@@ -260,7 +285,8 @@ class LiveState:
         sim_h = days * 24
         return {
             "source": "measured",
-            "seeds": f"Live run on Condense · {sim_h:.1f} simulated hours · {len(real)} real events, {len(self.truths) - len(real)} hard negatives",
+            "seeds": (f"Live run on Condense · {'rolling ' if start and start > self.min_ts else ''}{sim_h:.1f} simulated hours · "
+                      f"{len(real)} real events, {sum(1 for t in self.truths if t['is_hard_negative'] and t['start_ts'] >= (start or 0))} hard negatives"),
             "scores": [
                 {"detector": "Static thresholds", "alerts_per_vehicle_day": round(s["apvd"], 1), "precision": s["precision"], "recall": s["recall"], "median_ttd_s": s["med"], "p95_ttd_s": s["p95"]},
                 {"detector": "TrustStream", "alerts_per_vehicle_day": round(a["apvd"], 1), "precision": a["precision"], "recall": a["recall"], "median_ttd_s": a["med"], "p95_ttd_s": a["p95"]},
@@ -287,6 +313,7 @@ class LiveState:
     def _build_snapshot(self) -> dict:
         with self.lock:
             now_real = time.time()
+            self._prune(now_real)
             vehicles = []
             for vid, v in sorted(self.vehicles.items()):
                 vv = {"lat": None, "lon": None, "speed_kph": 0, "heading_deg": 0, "ignition": True, "last_ts": 0, **v}

@@ -24,7 +24,7 @@ Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
 | **Messy Indian networks handled:** dead-zone bursts up to 30 min late, retransmits, GPS jitter, malformed packets | Dashboard → *Pipeline*; tests in `tests/` |
 | **Safety always gets through:** panic and crash alerts bypass filtering and can't be dismissed. A safety lane pages the manager and escalates to an emergency contact (call 112) if nobody acknowledges within 2 minutes | Dashboard → *Pipeline* → Panic button |
 | **Verify it yourself, live:** pipeline health, every topic's freshness, live scores, and panic-to-manager time | `python3 scripts/e2e_check.py --panic` |
-| **Engineering:** 42 automated tests, and CI runs the tests, the held-out benchmark and the dashboard build | [CI](https://github.com/mahak867/truststream/actions/workflows/ci.yml) |
+| **Engineering:** 43 automated tests, and CI runs the tests, the held-out benchmark and the dashboard build | [CI](https://github.com/mahak867/truststream/actions/workflows/ci.yml) |
 
 ## The problem
 A fleet manager with 20 trucks gets alerts from every device that crosses a fixed threshold: harsh braking at −0.35 g, any overspeed, any position outside a fence. On Indian roads most of these alerts are noise:
@@ -133,7 +133,7 @@ Condense tooling used:
 It is built for the people who need proof after the fact: insurers, claims handlers, and a driver disputing an alert.
 
 **Safety lane**
-- Every crash or panic incident pages the fleet manager immediately, with a map link.
+- Every crash or panic incident pages the fleet manager immediately, with a map link. It arrives as a **real phone push** through ntfy.sh: subscribe to the `truststream-alerts-x7m2q9` topic in the free ntfy app. Tapping it opens the location.
 - If nobody acknowledges within 2 minutes, it escalates to the emergency contact and nearest response team, with the location and a prompt to call 112. After a crash, the first hour decides survival.
 - Confirming the incident on the dashboard is the acknowledgement. It stops escalation and records the response time.
 - Timers run on wall-clock time, because people respond in real time.
@@ -144,6 +144,8 @@ It is built for the people who need proof after the fact: insurers, claims handl
 - Crash and panic weights are locked and can never be suppressed.
 
 **Restarts.** If the generator restarts with a fresh clock, every stage notices that a vehicle's live data jumped back more than an hour, which late data can never do. Each stage then starts a new session for that vehicle instead of rejecting its packets as late. The API scores only the new run. Tests cover this in every stage.
+
+**Long runs.** The live benchmark and the API's memory cover a rolling 24 simulated hours, so both detectors are always scored over the same period, and refreshes stay at about 16 ms however long the fleet runs.
 
 **API and live benchmark.** Keeps live state, serves `/snapshot`, and continuously matches every static alarm and every incident against ground truth, using the rule below. It also reports ingest latency and per-topic freshness.
 
@@ -164,7 +166,7 @@ On the dashboard:
 6. **Guided demo:** the button in the top bar walks through the story in 9 steps. It triggers a network dead zone and a panic button on a live truck. The **Pipeline** page also has dead-zone, panic and crash buttons. Each command travels through the Condense pipeline like real device data.
 
 ## Run it yourself
-The tests and the offline benchmark need only Python 3.10+, with no Kafka and no packages to install. The 42 tests cover every stage, including the safety lane: validation, dedupe, lateness, dead-zone bursts, GPS cleaning, per-vehicle braking baselines, crash and panic rules, incident grouping, disputes, the API's routing and live scorer, and an end-to-end run on a held-out seed.
+The tests and the offline benchmark need only Python 3.10+, with no Kafka and no packages to install. The 43 tests cover every stage, including the safety lane: validation, dedupe, lateness, dead-zone bursts, GPS cleaning, per-vehicle braking baselines, crash and panic rules, incident grouping, disputes, the API's routing and live scorer, and an end-to-end run on a held-out seed.
 ```bash
 python3 tests/test_pipeline.py
 ```

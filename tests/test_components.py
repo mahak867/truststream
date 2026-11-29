@@ -408,6 +408,26 @@ def test_safety_end_to_end_from_panic_button_to_page():
     assert len(pages) == 1 and pages[0]["type"] == "PANIC" and pages[0]["maps_url"]
 
 
+def test_api_long_run_scores_a_rolling_window_and_stays_bounded():
+    st = LiveState()
+    H = 3_600_000
+    for k in range(0, 72 * 6):  # 72 simulated hours, one sample every 10 min
+        ts = T0 + k * 600_000
+        st.on_message("truststream_clean_telemetry", {"vehicle_id": "V1", "ts": ts, "lat": 12.9, "lon": 77.6})
+        st.on_message("truststream_truth_events", _truth("V1", "HARSH_BRAKE", ts, ts + 2_000))
+        for d in (0, 300_000):  # the device alarms twice: once on the real event, once on nothing
+            st.on_message("truststream_events_detected", {"detector": "STATIC", "vehicle_id": "V1", "type": "HARSH_BRAKE", "ts": ts + 500 + d, "value": -0.4})
+        st.on_message("truststream_incidents_ranked", {"incident_id": f"I{k}", "vehicle_id": "V1", "type": "HARSH_BRAKE",
+                                                       "first_ts": ts + 500, "last_ts": ts + 500, "notified": True})
+        st._pruned_at = 0  # let the test prune on every snapshot
+        snap = st._build_snapshot()
+    s, t = snap["benchmark"]["scores"]
+    assert abs(s["alerts_per_vehicle_day"] - 288) < 15 and abs(s["precision"] - 0.5) < 0.02 and s["recall"] > 0.95, s
+    assert abs(t["alerts_per_vehicle_day"] - 144) < 10 and t["precision"] == 1.0 and t["recall"] > 0.95, t
+    assert "rolling 24.0 simulated hours" in snap["benchmark"]["seeds"]
+    assert len(st.truths) < 24 * 6 + 5 and len(st.incidents) < 24 * 6 + 5 and len(st.static_alerts) < 2 * 24 * 6 + 5
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in list(globals().items()):
