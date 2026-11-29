@@ -10,7 +10,7 @@ Built for Configure 2026 (Condense × Bosch Mobility Platforms & Solutions).
 |---|---|
 | **Live dashboard** | https://truststream-sand.vercel.app (reads the live Condense pipeline; no login) |
 | **Live API on Condense** | https://app.condense.io/54c46be3-9421-42ec-b995-b59f62802620/health |
-| **Demo video** | _added at submission_ |
+| **Demo video** | https://youtu.be/Gv4XTAA3gvo (3:08) |
 
 ![TrustStream overview](dashboard/docs/overview.png)
 
