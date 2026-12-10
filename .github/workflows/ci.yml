@@ -6,17 +6,21 @@ on:
 
 jobs:
   pipeline:
-    name: Pipeline tests and held-out benchmark
+    name: Pipeline tests and held-out benchmark (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - name: Unit and end-to-end tests
         run: |
-          python tests/test_pipeline.py
-          python tests/test_components.py
+          python -m pip install pytest
+          python -m pytest tests -q
       - name: Held-out benchmark (seeds 6-10)
         run: python scripts/replay_benchmark.py | tee -a "$GITHUB_STEP_SUMMARY"
 
